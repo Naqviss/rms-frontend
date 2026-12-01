@@ -2,7 +2,7 @@ export type Language = 'en' | 'ur'
 
 const en = {
   // brand + shell
-  'app.name': 'Zaiqa RMS',
+  'app.name': 'SOQIVO',
   'app.tagline': 'Restaurant management made simple',
   'shell.search': 'Search pages, orders, items...',
   'shell.allBranches': 'All Branches',
@@ -237,7 +237,7 @@ const en = {
   // roles
   'role.tenant-owner': 'Tenant Owner',
   'role.administrator': 'Administrator',
-  'role.branch-manager': 'Branch Manager',
+  'role.branch-manager': '',
   'role.cashier': 'Cashier',
   'role.waiter': 'Waiter',
   'role.chef': 'Chef',
