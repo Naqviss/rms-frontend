@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Noto_Nastaliq_Urdu } from 'next/font/google'
+import Script from 'next/script'
 import { Providers } from '@/components/providers'
 import './globals.css'
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
   description:
     'Multi-tenant restaurant management platform: POS, orders, inventory, vendors, menu, finance and reports in English and Urdu.',
   generator: 'v0.app',
+  verification: { google: 'a1KEMWie_uYogo7DcHaePUd5a6LTr-GBhNzdgsCKagg' },
 }
 
 export const viewport: Viewport = {
@@ -31,6 +33,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${urdu.variable} bg-background`}>
       <body className="font-sans antialiased">
+        <Script id="gtm-init" strategy="afterInteractive">{`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}</Script>
+        <Script id="gtm" src="https://www.googletagmanager.com/gtm.js?id=GTM-TSVZRFP7" strategy="afterInteractive" />
         <Providers>{children}</Providers>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
