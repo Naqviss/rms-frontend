@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { PhoneIcon, StoreIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -68,6 +69,9 @@ export function Storefront() {
           ) : (
             'Please contact the restaurant to order.'
           )}
+          <Link href={`/store/account?tenant=${encodeURIComponent(tenantId)}`} className="ms-auto font-medium underline-offset-4 hover:underline">
+            My orders &amp; points
+          </Link>
         </AlertDescription>
       </Alert>
       <SiteView template={templateById(templateId)} accent={published.accent} content={content} sections={sections} items={items} />

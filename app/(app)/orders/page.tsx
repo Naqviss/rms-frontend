@@ -21,6 +21,7 @@ import { StatusBadge } from '@/components/common/status-badge'
 import { useOrders } from '@/hooks/use-data'
 import { useOrderPayments } from '@/hooks/use-front-of-house'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { OrderOperations } from '@/components/orders/order-operations'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { PaymentResponseDto } from '@/services/api/generated/schemas'
 import { useScope } from '@/hooks/use-scope'
@@ -335,6 +336,7 @@ export default function OrdersPage() {
                 {selected.notes && (
                   <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{selected.notes}</p>
                 )}
+                <OrderOperations order={selected} onChanged={(o) => setSelected((s) => (s && s.id === o.id ? o : s))} />
                 <OrderPayments order={selected} />
                 {selected.status !== 'completed' && selected.status !== 'cancelled' && (
                   <div className="flex flex-col gap-2">

@@ -25,6 +25,8 @@ import {
   refundPayment,
   reprintReceipt,
   setLineKitchenStatus,
+  setStationLineStatus,
+  stationQueue,
   totalsOf,
   type CheckoutKeys,
   type KitchenOrder,
@@ -43,9 +45,11 @@ import type {
   CustomerAddressResponseDto,
   DeliverySettingsResponseDto,
   DeliveryZoneResponseDto,
+  KitchenTargetResponseDto,
   OrderResponseDto,
   PaymentResponseDto,
   ReceiptResponseDto,
+  StationQueueLineResponseDto,
 } from '@/services/api/generated/schemas'
 import type { Order, OrderStatus, PaymentMethod } from '@/types'
 
@@ -95,6 +99,31 @@ export function useKitchenTickets() {
   )
 
   return { data, error, isLoading, advance, setLine }
+}
+
+/** One kitchen station's queue (Phase 3E routing): lines by preparation state, oldest first. */
+export function useStationQueue(target: Pick<KitchenTargetResponseDto, 'id' | 'branch_id'> | null) {
+  const key = useLiveKey('station', target?.id ?? null)
+  const { data, error, isLoading, mutate } = useSWR<StationQueueLineResponseDto[]>(key, () => stationQueue(target!.branch_id, target!.id), {
+    revalidateOnFocus: true,
+    refreshInterval: 20_000,
+  })
+
+  const setStatus = useCallback(
+    async (q: StationQueueLineResponseDto, status: StationQueueLineResponseDto['line']['kitchen_status']) => {
+      if (!target) return
+      try {
+        await setStationLineStatus(q, target.branch_id, status)
+      } catch (err) {
+        report(err)
+      } finally {
+        await mutate()
+      }
+    },
+    [target, mutate],
+  )
+
+  return { data, error, isLoading, setStatus }
 }
 
 /* ------------------------------------------------------------------ POS */

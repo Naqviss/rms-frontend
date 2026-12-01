@@ -15,6 +15,19 @@ export function formatCurrency(value: number) {
   return pkr.format(Math.round(value)).replace('PKR', 'Rs').replace(/\s/g, ' ')
 }
 
+/** Server money: integer minor units of `currency`. PKR keeps the app's "Rs" style. */
+export function formatMoney(minor: number, currency = 'PKR') {
+  if (currency === 'PKR') return formatCurrency(minor / 100)
+  return new Intl.NumberFormat('en-PK', { style: 'currency', currency }).format(minor / 100)
+}
+
+/** Display an exact decimal quantity string from the API (never sent back). */
+export function formatQty(value: string | null | undefined, unit?: string | null) {
+  if (value == null || value === '') return '-'
+  const n = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 3 }).format(Number(value))
+  return unit ? `${n} ${unit}` : n
+}
+
 export function formatCompactCurrency(value: number) {
   return `Rs ${compact.format(value)}`
 }

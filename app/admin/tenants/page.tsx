@@ -7,22 +7,20 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DataTable } from '@/components/common/data-table'
-import { FormDialog } from '@/components/common/form-dialog'
 import { OptionSelect } from '@/components/common/option-select'
 import { PageHeader } from '@/components/common/page-header'
 import { RowActions } from '@/components/common/row-actions'
 import { StatusBadge } from '@/components/common/status-badge'
 import { useTenants } from '@/hooks/use-data'
-import { usePlatformPlans } from '@/hooks/use-platform'
 import { useT } from '@/lib/i18n/use-t'
 import { formatDate, initials } from '@/lib/utils/format'
-import { errorMessage } from '@/services/api/client'
 import { text } from '@/services/api/mappers'
-import { activateTenantSubscription, cancelTenantSubscription, subscriptionOf, suspendTenantSubscription } from '@/services/api/modules/platform'
+import { subscriptionOf } from '@/services/api/modules/platform'
 import type { Tenant } from '@/types'
 import { AdminGuard } from '../admin-guard'
+import { TenantSheet } from './tenant-sheet'
 
-type Pending = { tenant: Tenant; action: 'suspend' | 'cancel' | 'archive' }
+type Pending = { tenant: Tenant; action: 'suspend' | 'archive' }
 
 export default function TenantsPage() {
   return (
@@ -39,23 +37,10 @@ export default function TenantsPage() {
 function Tenants() {
   const { t } = useT()
   const { data, isLoading, update, remove, mutate } = useTenants()
-  const { data: plans } = usePlatformPlans()
   const [status, setStatus] = useState('all')
-  const [activating, setActivating] = useState<Tenant | null>(null)
+  const [detail, setDetail] = useState<Tenant | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const rows = useMemo(() => (data ?? []).filter((x) => (status === 'all' ? true : x.status === status)), [data, status])
-
-  const subAction = async (run: () => Promise<unknown>, ok: string) => {
-    try {
-      await run()
-      toast.success(ok)
-      await mutate()
-      return true
-    } catch (err) {
-      toast.error(errorMessage(err))
-      return false
-    }
-  }
 
   const columns = useMemo<ColumnDef<Tenant, unknown>[]>(
     () => [
@@ -109,7 +94,6 @@ function Tenants() {
         enableSorting: false,
         header: () => <span className="sr-only">{t('common.actions')}</span>,
         cell: ({ row }) => {
-          const sub = subscriptionOf(row.original.id)
           return (
             <RowActions
               actions={[
@@ -122,13 +106,7 @@ function Tenants() {
                       },
                     }
                   : { label: t('admin.suspend'), onSelect: () => setPending({ tenant: row.original, action: 'suspend' }) },
-                { label: 'Activate / renew subscription', onSelect: () => setActivating(row.original) },
-                ...(sub && sub.status !== 'suspended' && sub.status !== 'cancelled'
-                  ? [{ label: 'Suspend subscription', onSelect: () => void subAction(() => suspendTenantSubscription(row.original.id), t('common.updated')) }]
-                  : []),
-                ...(sub && sub.status !== 'cancelled'
-                  ? [{ label: 'Cancel subscription', destructive: true, onSelect: () => setPending({ tenant: row.original, action: 'cancel' }) }]
-                  : []),
+                { label: 'Subscription, features & domains', onSelect: () => setDetail(row.original) },
                 { label: 'Archive tenant', destructive: true, onSelect: () => setPending({ tenant: row.original, action: 'archive' }) },
               ]}
             />
@@ -142,7 +120,6 @@ function Tenants() {
 
   const confirmText: Record<Pending['action'], { title: string; body: string; label: string }> = {
     suspend: { title: 'Suspend tenant?', body: 'Everyone in this business loses access until it is reactivated.', label: t('admin.suspend') },
-    cancel: { title: 'Cancel subscription?', body: 'The tenant subscription is cancelled.', label: 'Cancel subscription' },
     archive: { title: 'Archive tenant?', body: 'Archiving is the final lifecycle state of a tenant.', label: 'Archive' },
   }
 
@@ -154,6 +131,7 @@ function Tenants() {
         data={rows}
         isLoading={isLoading}
         exportName="tenants"
+        onRowClick={setDetail}
         filters={
           <OptionSelect
             className="h-9 w-40"
@@ -169,35 +147,13 @@ function Tenants() {
           />
         }
       />
-      <FormDialog
-        open={!!activating}
-        onOpenChange={(o) => !o && setActivating(null)}
-        title={`Activate subscription · ${activating?.name ?? ''}`}
-        fields={[
-          {
-            name: 'plan_code',
-            label: t('admin.plan'),
-            type: 'select',
-            required: true,
-            options: (plans ?? []).filter((p) => p.status === 'active').map((p) => ({ value: p.code, label: text(p.name) || p.code })),
-          },
-          { name: 'period_end', label: 'Paid until', type: 'date', required: true },
-          { name: 'external_reference', label: 'Billing reference (optional)' },
-        ]}
-        initial={{ plan_code: (activating && subscriptionOf(activating.id)?.plan.code) || plans?.[0]?.code || '', period_end: '', external_reference: '' }}
-        onSubmit={(v) =>
-          activating
-            ? subAction(
-                () =>
-                  activateTenantSubscription(activating.id, {
-                    plan_code: String(v.plan_code),
-                    period_end: new Date(`${String(v.period_end)}T23:59:59Z`).toISOString(),
-                    ...(String(v.external_reference).trim() ? { external_reference: String(v.external_reference).trim() } : {}),
-                  }),
-                t('common.updated'),
-              )
-            : false
-        }
+      <TenantSheet
+        tenant={detail}
+        onClose={() => {
+          setDetail(null)
+          // The plan column reads subscriptions captured with the list; reload it after changes in the sheet.
+          void mutate()
+        }}
       />
       <ConfirmDialog
         open={!!pending}
@@ -209,7 +165,6 @@ function Tenants() {
           if (!pending) return
           const { tenant, action } = pending
           if (action === 'suspend') void update(tenant.id, { status: 'suspended' }).then(() => toast.success(t('common.updated')), () => undefined)
-          else if (action === 'cancel') void subAction(() => cancelTenantSubscription(tenant.id), t('common.updated'))
           else void remove(tenant.id).then(() => toast.success('Tenant archived'), () => undefined)
         }}
       />

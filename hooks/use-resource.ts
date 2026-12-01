@@ -32,7 +32,8 @@ async function reported<R>(run: () => Promise<R>, reload?: () => unknown): Promi
  */
 export function useResource<T extends Entity>(key: string, repo: Repository<T>) {
   const branchIds = useAppStore((s) => s.branchIds)
-  const tenantId = useSession((s) => s.tenant?.id)
+  // A platform operator without a restaurant still loads platform-wide resources (tenants…).
+  const tenantId = useSession((s) => s.tenant?.id ?? (s.status === 'platform' ? 'platform' : undefined))
   const swrKey = tenantId ? `resource:${key}:${tenantId}:${branchIds.join(',')}` : null
   const { data, error, isLoading, mutate } = useSWR<T[]>(swrKey, () => repo.list(), {
     revalidateOnFocus: false,

@@ -1,19 +1,22 @@
 'use client'
 
 import { Suspense, useEffect, useState } from 'react'
-import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertCircleIcon, EyeIcon, EyeOffIcon, LockIcon, UserIcon, UtensilsCrossedIcon } from 'lucide-react'
+import { AlertCircleIcon, StoreIcon, UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
-import { LanguageToggle } from '@/components/shell/topbar-widgets'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ACCOUNT_TYPES, AuthLayout, PasswordField, rememberedTenant, rememberTenantSlug } from '@/components/auth/auth-layout'
 import { useT } from '@/lib/i18n/use-t'
 import { homeScreen, useAccount, useAuthHydrated, useAuthStore } from '@/stores/auth-store'
-import { hasSession, supabaseConfigured } from '@/services/api/auth'
+import { hasSession, type AccountType } from '@/services/api/auth'
+import { errorMessage } from '@/services/api/client'
+import { isContact, needsTenant } from '@/services/api/modules/account'
 import { useSession } from '@/services/api/session'
 
 /** Only allow in-app paths so `?next=` cannot bounce the user to another site. */
@@ -21,48 +24,75 @@ function safeNext(value: string | null) {
   return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login') ? value : null
 }
 
+const isAccountType = (v: string | null): v is AccountType => ACCOUNT_TYPES.some((a) => a.value === v)
+
 function LoginForm() {
   const { t } = useT()
   const router = useRouter()
-  const next = safeNext(useSearchParams().get('next'))
+  const params = useSearchParams()
+  const next = safeNext(params.get('next'))
   const hydrated = useAuthHydrated()
   const { account } = useAccount()
   const sessionReady = useSession((s) => s.status !== 'idle' && s.status !== 'loading')
   const signedInAs = account && hasSession() && sessionReady ? account : null
   const login = useAuthStore((s) => s.login)
-  const loginWithToken = useAuthStore((s) => s.loginWithToken)
-  const [tokenMode, setTokenMode] = useState(!supabaseConfigured())
-  const [email, setEmail] = useState('')
-  const [secret, setSecret] = useState('')
-  const [showSecret, setShowSecret] = useState(false)
+
+  const [accountType, setAccountType] = useState<AccountType>(() => (isAccountType(params.get('as')) ? (params.get('as') as AccountType) : 'tenant_admin'))
+  const [tenant, setTenant] = useState('')
+  const [contact, setContact] = useState('')
+  const [password, setPassword] = useState('')
   const [errorText, setErrorText] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  useEffect(() => {
+    setTenant(params.get('tenant') ?? rememberedTenant())
+  }, [params])
+
   // Without an explicit `?next=`, every account lands on its own screen.
   useEffect(() => {
-    if (hydrated && signedInAs) router.replace(next ?? signedInAs.home)
+    if (hydrated && signedInAs) router.replace(next ?? homeScreen())
   }, [hydrated, signedInAs, next, router])
+
+  const tenantNeeded = needsTenant(accountType)
+  const valid = (!tenantNeeded || tenant.trim().length > 0) && isContact(contact) && password.length > 0
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!valid || submitting) return
     setSubmitting(true)
     setErrorText(null)
     try {
-      if (tokenMode) await loginWithToken(secret)
-      else await login(email, secret)
+      await login({ accountType, tenant, contact, password })
+      if (tenantNeeded) rememberTenantSlug(tenant)
       toast.success(t('auth.signedIn'))
       // The guard on the destination explains workspace problems (no membership, etc.).
       router.replace(next ?? homeScreen())
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : String(err))
+      setErrorText(errorMessage(err))
       setSubmitting(false)
     }
+  }
+
+  const setupHref = (purpose: 'account_setup' | 'password_reset') => {
+    const q = new URLSearchParams({ purpose, as: accountType })
+    if (tenantNeeded && tenant.trim()) q.set('tenant', tenant.trim())
+    if (contact.trim()) q.set('contact', contact.trim())
+    return `/account/setup?${q}`
   }
 
   const invalid = errorText ? true : undefined
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <Tabs value={accountType} onValueChange={(v) => setAccountType(v as AccountType)}>
+        <TabsList className="w-full">
+          {ACCOUNT_TYPES.map((a) => (
+            <TabsTrigger key={a.value} value={a.value} className="flex-1">
+              {a.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       {errorText && (
         <Alert variant="destructive">
           <AlertCircleIcon />
@@ -70,78 +100,66 @@ function LoginForm() {
         </Alert>
       )}
       <FieldGroup>
-        {!tokenMode && (
+        {tenantNeeded && (
           <Field data-invalid={invalid}>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <FieldLabel htmlFor="tenant">Restaurant</FieldLabel>
             <InputGroup>
               <InputGroupAddon>
-                <UserIcon aria-hidden />
+                <StoreIcon aria-hidden />
               </InputGroupAddon>
               <InputGroupInput
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                autoFocus
-                required
-                value={email}
+                id="tenant"
+                name="tenant"
+                autoComplete="organization"
+                placeholder="your-restaurant"
+                value={tenant}
                 aria-invalid={invalid}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setTenant(e.target.value)}
               />
             </InputGroup>
+            <FieldDescription>The restaurant&apos;s site address (the part before the domain), as shared by your admin.</FieldDescription>
           </Field>
         )}
         <Field data-invalid={invalid}>
-          <FieldLabel htmlFor="secret">{tokenMode ? 'Access token (JWT)' : t('auth.password')}</FieldLabel>
+          <FieldLabel htmlFor="contact">Email or phone</FieldLabel>
           <InputGroup>
             <InputGroupAddon>
-              <LockIcon aria-hidden />
+              <UserIcon aria-hidden />
             </InputGroupAddon>
             <InputGroupInput
-              id="secret"
-              name={tokenMode ? 'token' : 'password'}
-              type={showSecret ? 'text' : 'password'}
-              autoComplete={tokenMode ? 'off' : 'current-password'}
-              autoFocus={tokenMode}
-              required
-              value={secret}
+              id="contact"
+              name="username"
+              autoComplete="username"
+              autoFocus
+              placeholder="name@example.com or +923001234567"
+              value={contact}
               aria-invalid={invalid}
-              onChange={(e) => setSecret(e.target.value)}
+              onChange={(e) => setContact(e.target.value)}
             />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                size="icon-xs"
-                onClick={() => setShowSecret((v) => !v)}
-                aria-label={showSecret ? t('auth.hidePassword') : t('auth.showPassword')}
-                aria-pressed={showSecret}
-              >
-                {showSecret ? <EyeOffIcon /> : <EyeIcon />}
-              </InputGroupButton>
-            </InputGroupAddon>
           </InputGroup>
         </Field>
+        <PasswordField id="password" label={t('auth.password')} value={password} onChange={setPassword} autoComplete="current-password" />
       </FieldGroup>
-      <Button type="submit" size="lg" disabled={submitting || (!tokenMode && !email) || !secret}>
+      <Button type="submit" size="lg" disabled={submitting || !valid}>
         {submitting && <Spinner data-icon="inline-start" />}
         {t('auth.signIn')}
       </Button>
-      {supabaseConfigured() ? (
-        <button
-          type="button"
-          className="text-center text-xs text-muted-foreground underline-offset-4 hover:underline"
-          onClick={() => {
-            setTokenMode((v) => !v)
-            setSecret('')
-            setErrorText(null)
-          }}
-        >
-          {tokenMode ? 'Sign in with email and password instead' : 'Developer: sign in with an access token'}
-        </button>
-      ) : (
-        <p className="text-center text-xs text-muted-foreground">
-          Email sign-in needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.
-        </p>
-      )}
+      <div className="flex flex-col items-center gap-2 text-sm">
+        <Link href={setupHref('password_reset')} className="text-muted-foreground underline-offset-4 hover:underline">
+          Forgot your password?
+        </Link>
+        <Link href={setupHref('account_setup')} className="text-muted-foreground underline-offset-4 hover:underline">
+          First time here? Set up your account
+        </Link>
+        {accountType === 'tenant_admin' && (
+          <p className="text-muted-foreground">
+            New restaurant?{' '}
+            <Link href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">
+              Create one
+            </Link>
+          </p>
+        )}
+      </div>
     </form>
   )
 }
@@ -149,42 +167,10 @@ function LoginForm() {
 export default function LoginPage() {
   const { t } = useT()
   return (
-    <div className="grid min-h-dvh bg-background lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-sidebar lg:block">
-        <Image src="/food/hero.png" alt="" fill priority className="object-cover opacity-60" sizes="55vw" />
-        <div className="absolute inset-0 bg-gradient-to-t from-sidebar via-sidebar/70 to-sidebar/20" aria-hidden />
-        <div className="relative flex h-full flex-col justify-between p-10 text-sidebar-foreground">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
-              <UtensilsCrossedIcon className="size-5" aria-hidden />
-            </span>
-            <span className="text-lg font-semibold">{t('app.name')}</span>
-          </div>
-          <div className="max-w-md">
-            <p className="text-3xl leading-tight font-semibold text-balance">{t('app.tagline')}</p>
-            <p className="mt-3 text-sm text-pretty text-sidebar-foreground/70">{t('auth.pitch')}</p>
-          </div>
-        </div>
-      </aside>
-
-      <main className="flex flex-col px-4 py-6 sm:px-10">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2 lg:invisible">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <UtensilsCrossedIcon className="size-4" aria-hidden />
-            </span>
-            <span className="font-semibold">{t('app.name')}</span>
-          </span>
-          <LanguageToggle />
-        </div>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('auth.welcome')}</h1>
-          <p className="mt-1 mb-8 text-sm text-muted-foreground">{t('auth.welcomeHint')}</p>
-          <Suspense fallback={<Spinner className="mx-auto size-6 text-muted-foreground" />}>
-            <LoginForm />
-          </Suspense>
-        </div>
-      </main>
-    </div>
+    <AuthLayout title={t('auth.welcome')} hint={t('auth.welcomeHint')}>
+      <Suspense fallback={<Spinner className="mx-auto size-6 text-muted-foreground" />}>
+        <LoginForm />
+      </Suspense>
+    </AuthLayout>
   )
 }

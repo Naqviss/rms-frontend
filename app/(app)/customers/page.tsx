@@ -20,6 +20,7 @@ import { StatCard } from '@/components/common/stat-card'
 import { StatusBadge } from '@/components/common/status-badge'
 import { useCustomers } from '@/hooks/use-data'
 import { useCustomerAddresses, useCustomerStats } from '@/hooks/use-front-of-house'
+import { CustomerLoyalty } from '@/components/customers/customer-loyalty'
 import { useT } from '@/lib/i18n/use-t'
 import { branchName } from '@/lib/directory'
 import { formatCurrency, formatDate, formatNumber, initials } from '@/lib/utils/format'
@@ -175,6 +176,7 @@ export default function CustomersPage() {
                 <SheetDescription>{viewing.phone || viewing.email || '-'}</SheetDescription>
               </SheetHeader>
               <CustomerProfile customer={viewing} />
+              <CustomerLoyalty customerId={viewing.id} />
             </>
           )}
         </SheetContent>

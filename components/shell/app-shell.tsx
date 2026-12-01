@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LockIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldAlertIcon, UtensilsCrossedIcon } from 'lucide-react'
+import { LockIcon, MailOpenIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldAlertIcon, UtensilsCrossedIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -21,7 +21,9 @@ import {
 import { useAccess } from '@/hooks/use-access'
 import { useAppStore } from '@/stores/app-store'
 import { useAccount, useAuthHydrated, useAuthStore } from '@/stores/auth-store'
-import { apiScope, setUnauthenticatedHandler } from '@/services/api/client'
+import { apiScope, errorMessage, setUnauthenticatedHandler } from '@/services/api/client'
+import { acceptMembership } from '@/services/api/modules/account'
+import type { MyMembershipResponseDto } from '@/services/api/generated/schemas'
 import { hasSession } from '@/services/api/auth'
 import { bootstrapSession, useSession } from '@/services/api/session'
 import { scopeBranchIds } from '@/services/api/adapter'
@@ -97,8 +99,50 @@ function AccessGate({ children, mode }: { children: React.ReactNode; mode: 'app'
   )
 }
 
+/** An account whose only memberships are invitations accepts them here (POST /api/me/invitations/{id}/accept). */
+function PendingInvitations({ memberships, onSignOut }: { memberships: MyMembershipResponseDto[]; onSignOut: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const accept = async (m: MyMembershipResponseDto) => {
+    setBusy(m.membership_id)
+    setError(null)
+    try {
+      await acceptMembership(m.membership_id)
+      await bootstrapSession()
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(null)
+    }
+  }
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background p-4">
+      <Empty className="max-w-md border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MailOpenIcon />
+          </EmptyMedia>
+          <EmptyTitle>You have been invited</EmptyTitle>
+          <EmptyDescription>Accept an invitation to start working in that restaurant.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex flex-col gap-2">
+          {memberships.map((m) => (
+            <Button key={m.membership_id} className="w-full" disabled={!!busy} onClick={() => accept(m)}>
+              {busy === m.membership_id && <Spinner data-icon="inline-start" />}
+              Accept invitation{m.roles.length ? ` as ${[...new Set(m.roles.map((r) => r.role_code.replace(/_/g, ' ')))].join(', ')}` : ''}
+            </Button>
+          ))}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button variant="outline" className="w-full" onClick={onSignOut}>
+            Sign out
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </div>
+  )
+}
+
 /** Sends signed-out visitors to the login screen, remembering where they were headed. */
-function AuthGuard({ children }: { children: React.ReactNode }) {
+function AuthGuard({ children, mode }: { children: React.ReactNode; mode: 'app' | 'admin' }) {
   const router = useRouter()
   const pathname = usePathname()
   const hydrated = useAuthHydrated()
@@ -110,6 +154,8 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   const logout = useAuthStore((s) => s.logout)
   const sessionStatus = useSession((s) => s.status)
   const sessionError = useSession((s) => s.error)
+  const memberships = useSession((s) => s.me?.memberships)
+  const invited = useMemo(() => (memberships ?? []).filter((m) => m.status === 'invited'), [memberships])
   // A remembered username without stored tokens is not a session.
   const signedIn = Boolean(username) && hasSession()
 
@@ -123,6 +169,11 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     setUnauthenticatedHandler(() => logout())
     if (sessionStatus === 'idle') void bootstrapSession()
   }, [hydrated, signedIn, sessionStatus, logout])
+
+  // A platform operator without a restaurant works in the operator console.
+  useEffect(() => {
+    if (sessionStatus === 'platform' && mode === 'app') router.replace('/admin/tenants')
+  }, [sessionStatus, mode, router])
 
   // Branch-scoped calls default to the first selected branch.
   useEffect(() => {
@@ -143,9 +194,18 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
       </div>
     )
   }
+  if (sessionStatus === 'platform' && mode === 'admin') return <>{children}</>
+  if (sessionStatus === 'platform') {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background">
+        <Spinner className="size-6 text-muted-foreground" />
+      </div>
+    )
+  }
+  if (sessionStatus === 'no-tenant' && invited.length) return <PendingInvitations memberships={invited} onSignOut={logout} />
   if (sessionStatus !== 'ready') {
     const message = {
-      unprovisioned: 'This sign-in has no RMS account yet. Ask your restaurant admin for an invitation, or complete onboarding.',
+      unprovisioned: 'This account is not set up yet. Open the invitation sent to your email, or create a restaurant.',
       'no-tenant': 'Your account is not an active member of any restaurant. Accept a pending invitation or contact your admin.',
       error: sessionError ?? 'Could not load your workspace.',
     }[sessionStatus as 'unprovisioned' | 'no-tenant' | 'error']
@@ -180,7 +240,7 @@ export function AppShell({ children, mode = 'app' }: { children: React.ReactNode
   const isCollapsed = collapsed
 
   return (
-    <AuthGuard>
+    <AuthGuard mode={mode}>
       <div className="min-h-dvh bg-background">
         <aside
           className={cn(

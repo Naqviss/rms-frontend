@@ -1,5 +1,7 @@
 import {
+  Activity,
   Bike,
+  LifeBuoy,
   BarChart3,
   Building2,
   Globe,
@@ -89,6 +91,10 @@ export const appNav: NavGroup[] = [
           { href: '/inventory', label: 'nav.inventoryOverview' },
           { href: '/inventory/items', label: 'nav.stockItems' },
           { href: '/inventory/movements', label: 'nav.stockMovements' },
+          { href: '/inventory/counts', label: 'nav.stockCounts' },
+          { href: '/inventory/transfers', label: 'nav.transfers' },
+          { href: '/inventory/waste', label: 'nav.waste' },
+          { href: '/inventory/recipes', label: 'nav.recipes' },
         ],
       },
       {
@@ -99,9 +105,19 @@ export const appNav: NavGroup[] = [
         minPlan: 'professional',
         children: [
           { href: '/vendors', label: 'nav.vendorList' },
+          { href: '/vendors/purchase-orders', label: 'nav.purchaseOrders' },
         ],
       },
-      { href: '/menu', label: 'nav.menu', icon: UtensilsCrossed, module: 'menu' },
+      {
+        href: '/menu',
+        label: 'nav.menu',
+        icon: UtensilsCrossed,
+        module: 'menu',
+        children: [
+          { href: '/menu', label: 'nav.menuItems' },
+          { href: '/menu/bundles', label: 'nav.bundles' },
+        ],
+      },
       {
         href: '/promotions',
         label: 'nav.promotions',
@@ -161,7 +177,17 @@ export const appNav: NavGroup[] = [
           { href: '/integrations/hardware', label: 'nav.hardware' },
         ],
       },
-      { href: '/cms', label: 'nav.cms', icon: LayoutTemplate, module: 'settings', minPlan: 'enterprise' },
+      {
+        href: '/cms',
+        label: 'nav.cms',
+        icon: LayoutTemplate,
+        module: 'settings',
+        minPlan: 'enterprise',
+        children: [
+          { href: '/cms', label: 'nav.cmsPages' },
+          { href: '/cms/domains', label: 'nav.domains' },
+        ],
+      },
       { href: '/sync', label: 'nav.offlineSync', icon: Wifi, module: 'orders' },
     ],
   },
@@ -173,6 +199,7 @@ export const appNav: NavGroup[] = [
       { href: '/branches', label: 'nav.branches', icon: Store, module: 'settings' },
       { href: '/users', label: 'nav.users', icon: UserCog, module: 'settings' },
       { href: '/settings', label: 'nav.settings', icon: Settings, module: 'settings' },
+      { href: '/settings/support', label: 'nav.supportAccess', icon: LifeBuoy, module: 'settings' },
     ],
   },
 ]
@@ -184,6 +211,9 @@ export const adminNav: NavGroup[] = [
       { href: '/admin/tenants', label: 'nav.tenants', icon: Building2 },
       { href: '/admin/plans', label: 'nav.platformSubscriptions', icon: ShieldCheck },
       { href: '/admin/analytics', label: 'nav.platformAnalytics', icon: LineChart },
+      { href: '/admin/accounts', label: 'nav.platformAccounts', icon: UserCog },
+      { href: '/admin/support', label: 'nav.supportAccess', icon: LifeBuoy },
+      { href: '/admin/operations', label: 'nav.operations', icon: Activity },
     ],
   },
 ]

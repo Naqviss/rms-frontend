@@ -6,7 +6,8 @@ import { persist } from 'zustand/middleware'
 import { config } from '@/lib/config'
 import { currentBranchIds } from '@/lib/directory'
 import { useAppStore } from '@/stores/app-store'
-import { signInWithAccessToken, signInWithPassword, signOut } from '@/services/api/auth'
+import { getSession, signOut, type AccountType } from '@/services/api/auth'
+import { login as rmsLogin, logoutAll as rmsLogoutAll } from '@/services/api/modules/account'
 import { bootstrapSession, clearSession, useSession } from '@/services/api/session'
 import { homeFor, roleIdOf } from '@/services/api/permissions'
 import { colorFor } from '@/services/api/mappers'
@@ -25,11 +26,13 @@ export interface Account {
 interface AuthState {
   username: string | null
   signedInAt: string | null
-  /** Sign in through Supabase Auth, then load the RMS session. Throws on failure. */
-  login: (email: string, password: string) => Promise<void>
-  /** Sign in with a pre-issued JWT (development only). */
-  loginWithToken: (token: string) => Promise<void>
+  /** Sign in with an RMS account, then load the workspace. Throws on failure. */
+  login: (input: { accountType: AccountType; tenant?: string; contact: string; password: string }) => Promise<void>
+  /** Load the workspace for a session the server already issued (setup, onboarding, invitation). */
+  adopt: () => Promise<void>
   logout: () => void
+  /** End every session of this account on every device, then sign out here. */
+  logoutEverywhere: () => Promise<void>
 }
 
 async function finishLogin(email: string | null, set: (s: Partial<AuthState>) => void) {
@@ -43,17 +46,22 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       username: null,
       signedInAt: null,
-      login: async (email, password) => {
-        const session = await signInWithPassword(email.trim(), password)
-        await finishLogin(session.email ?? email.trim(), set)
+      login: async (input) => {
+        const session = await rmsLogin(input)
+        await finishLogin(session.contact, set)
       },
-      loginWithToken: async (token) => {
-        const session = signInWithAccessToken(token)
-        await finishLogin(session.email, set)
+      adopt: async () => {
+        await finishLogin(getSession()?.contact ?? null, set)
       },
       logout: () => {
         void signOut()
         clearSession()
+        set({ username: null, signedInAt: null })
+      },
+      logoutEverywhere: async () => {
+        await rmsLogoutAll()
+        clearSession()
+        void signOut()
         set({ username: null, signedInAt: null })
       },
     }),
@@ -66,6 +74,8 @@ export const useAuthStore = create<AuthState>()(
 
 /** Landing screen for the session's role (after GET /api/me/access has resolved). */
 export function homeScreen() {
+  const s = useSession.getState()
+  if (s.status === 'platform' || (s.me?.is_platform_admin && getSession()?.account.account_type === 'platform_admin')) return '/admin/tenants'
   return homeFor[roleIdOf(useSession.getState().access?.role_codes ?? [])]
 }
 

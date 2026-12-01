@@ -18,8 +18,7 @@ import {
   ShieldCheckIcon,
   StoreIcon,
   SunIcon,
-  UserIcon,
-} from 'lucide-react'
+  UserIcon, KeyRoundIcon } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -286,6 +285,9 @@ export function UserMenu({ mode }: { mode: 'app' | 'admin' }) {
               )}
             </>
           )}
+          <DropdownMenuItem render={<Link href={mode === 'admin' ? '/admin/account' : '/account'} />}>
+            <KeyRoundIcon /> Account &amp; security
+          </DropdownMenuItem>
           <DropdownMenuItem render={<a href="https://vercel.com/help" target="_blank" rel="noreferrer" />}>
             <LifeBuoyIcon /> {t('shell.help')}
           </DropdownMenuItem>

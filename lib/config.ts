@@ -13,9 +13,6 @@ export const config = {
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api',
   /** Backend wire contract version, sent as `X-API-Version`. */
   apiVersion: process.env.NEXT_PUBLIC_API_VERSION ?? '1',
-  /** Supabase project that issues the JWTs the backend verifies (public values only). */
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
-  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
   /** "Today" for date-range presets and relative times — the real local date. */
   referenceDate: localToday(),
   currency: 'PKR',

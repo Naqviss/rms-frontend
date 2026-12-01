@@ -235,6 +235,7 @@ const MOVEMENT_TYPE: Record<MovementResponseDto['type'], MovementType> = {
   sale: 'consumption',
   sale_reversal: 'consumption',
   purchase_receipt: 'purchase',
+  purchase_return: 'purchase',
   waste: 'wastage',
   transfer_in: 'transfer',
   transfer_out: 'transfer',

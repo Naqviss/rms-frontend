@@ -10,6 +10,7 @@
  */
 import { create } from 'zustand'
 import { api, apiScope } from '@/services/api/client'
+import { getSession } from '@/services/api/auth'
 import { setDirectory } from '@/lib/directory'
 import { day, text } from '@/services/api/mappers'
 import type {
@@ -21,7 +22,8 @@ import type {
 } from '@/services/api/generated/schemas'
 import type { Branch } from '@/types'
 
-export type SessionStatus = 'idle' | 'loading' | 'ready' | 'unprovisioned' | 'no-tenant' | 'error'
+/** `platform`: a platform operator with no tenant membership — the operator console only. */
+export type SessionStatus = 'idle' | 'loading' | 'ready' | 'platform' | 'unprovisioned' | 'no-tenant' | 'error'
 
 interface SessionState {
   status: SessionStatus
@@ -69,8 +71,9 @@ export async function bootstrapSession(): Promise<SessionStatus> {
     }
     const active = me.memberships.filter((m) => m.status === 'active')
     if (!active.length) {
-      useSession.setState({ status: 'no-tenant', me })
-      return 'no-tenant'
+      const status: SessionStatus = me.is_platform_admin ? 'platform' : 'no-tenant'
+      useSession.setState({ status, me })
+      return status
     }
     let remembered: string | null = null
     try {
@@ -78,7 +81,9 @@ export async function bootstrapSession(): Promise<SessionStatus> {
     } catch {
       // ignore
     }
-    const membership = active.find((m) => m.tenant_id === remembered) ?? active[0]
+    // A tenant-scoped RMS token works in its own tenant only; otherwise the last one used.
+    const tokenTenant = getSession()?.account.tenant_id
+    const membership = active.find((m) => m.tenant_id === tokenTenant) ?? active.find((m) => m.tenant_id === remembered) ?? active[0]
     apiScope.tenantId = membership.tenant_id
     apiScope.branchId = null
 

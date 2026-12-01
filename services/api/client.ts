@@ -8,7 +8,7 @@
  * every call — nothing here is an authority, only a request.
  */
 import { config } from '@/lib/config'
-import { getAccessToken, refreshSession } from '@/services/api/auth'
+import { clearAuth, getAccessToken, refreshSession, type Realm } from '@/services/api/auth'
 
 export interface ApiErrorBody {
   code: string
@@ -27,14 +27,17 @@ export class ApiError extends Error {
   readonly status: number
   readonly details?: ApiErrorBody['details']
   readonly requestId?: string
+  /** Seconds to wait before retrying, from `Retry-After` (429 and OTP cooldowns). */
+  readonly retryAfter?: number
 
-  constructor(body: ApiErrorBody) {
+  constructor(body: ApiErrorBody, retryAfter?: number) {
     super(body.message)
     this.name = 'ApiError'
     this.code = body.code
     this.status = body.status_code
     this.details = body.details
     this.requestId = body.request_id
+    this.retryAfter = retryAfter
   }
 
   /** First human-readable validation message, if the server sent field violations. */
@@ -79,6 +82,8 @@ export interface RequestOptions {
   branchId?: string | null
   /** Skip the bearer token (public endpoints). */
   anonymous?: boolean
+  /** Whose token to send: staff (default) or a storefront customer. */
+  realm?: Realm
   signal?: AbortSignal
   headers?: Record<string, string>
 }
@@ -104,11 +109,15 @@ async function send(method: string, path: string, opts: RequestOptions, retried 
     ...(opts.headers ?? {}),
   }
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
-  if (apiScope.tenantId) headers['X-Tenant-Id'] = apiScope.tenantId
-  const branch = opts.branchId === undefined ? apiScope.branchId : opts.branchId
-  if (branch) headers['X-Branch-Id'] = branch
+  const realm = opts.realm ?? 'staff'
+  // A customer token carries its own tenant; staff tenant/branch selection never travels with it.
+  if (realm === 'staff') {
+    if (apiScope.tenantId) headers['X-Tenant-Id'] = apiScope.tenantId
+    const branch = opts.branchId === undefined ? apiScope.branchId : opts.branchId
+    if (branch) headers['X-Branch-Id'] = branch
+  }
   if (!opts.anonymous) {
-    const token = await getAccessToken()
+    const token = await getAccessToken(realm)
     if (token) headers.Authorization = `Bearer ${token}`
   }
 
@@ -142,10 +151,16 @@ async function send(method: string, path: string, opts: RequestOptions, retried 
     }
     // One silent refresh for an expired access token, then surface the error.
     if (res.status === 401 && !retried && !opts.anonymous && (err.code === 'TOKEN_EXPIRED' || err.code === 'TOKEN_INVALID')) {
-      if (await refreshSession()) return send(method, path, opts, true)
+      if (await refreshSession(realm)) return send(method, path, opts, true)
     }
-    if (res.status === 401) onUnauthenticated?.(err)
-    throw new ApiError(err)
+    // A rejected session (expired family, revoked, password reset) is cleared; a 403 is only a
+    // missing permission and keeps the session.
+    if (res.status === 401 && !opts.anonymous) {
+      clearAuth(realm)
+      if (realm === 'staff') onUnauthenticated?.(err)
+    }
+    const retryAfter = Number(res.headers.get('Retry-After'))
+    throw new ApiError(err, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined)
   }
   return { data: json?.data, meta: json?.meta }
 }
@@ -208,6 +223,20 @@ const CODE_MESSAGES: Record<string, string> = {
   RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
   SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Try again shortly.',
   TOKEN_EXPIRED: 'Your session has expired. Sign in again.',
+  TOKEN_INVALID: 'Your session is no longer valid. Sign in again.',
+  AUTH_INVALID_CREDENTIALS: 'That sign-in did not match an account. Check the restaurant, email or phone and password.',
+  AUTH_OTP_INVALID: 'That code is wrong or has expired. Check it or ask for a new one.',
+  AUTH_PROOF_INVALID: 'This verification has expired or was already used. Start again to get a new code.',
+  AUTH_CHANNEL_DISABLED: 'Codes cannot be sent to this kind of contact at the moment. Use your email address instead.',
+  AUTH_CHANNEL_UNAVAILABLE: 'The code could not be sent right now. Try again in a moment.',
+  AUTH_CONTACT_TAKEN: 'That email or phone is already used by another account.',
+  TOO_MANY_FAILED_ATTEMPTS: 'Too many attempts. Wait before trying again.',
+  INVITATION_INVALID: 'This invitation link is invalid, expired, already used or was withdrawn. Ask for a new invitation.',
+  INVITATION_NOT_FOUND: 'That invitation is no longer available.',
+  TENANT_SLUG_TAKEN: 'That site address is already taken. Choose another.',
+  TENANT_ID_TAKEN: 'This sign-up was already used. Start again.',
+  TENANT_PROVISIONING_FAILED: 'Setting up your restaurant did not finish. You can try again — it will not create a second restaurant.',
+  TRIAL_PLAN_NOT_CONFIGURED: 'Sign-up is not available right now (no trial plan is configured). Contact support.',
   UNAUTHENTICATED: 'Please sign in to continue.',
   CUSTOMER_POSSIBLE_DUPLICATE: 'A customer with these contact details may already exist.',
   FINANCE_INSUFFICIENT_CASH: 'There is not enough cash in this account for that movement.',
@@ -236,7 +265,17 @@ export const isVersionConflict = (err: unknown) => err instanceof ApiError && er
 
 /** Human message for toasts: known code copy, then validation detail, then the server message. */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return CODE_MESSAGES[err.code] ?? err.violation ?? err.message
+  if (err instanceof ApiError) {
+    const msg = CODE_MESSAGES[err.code] ?? err.violation ?? err.message
+    return err.retryAfter && err.status === 429 ? `${msg} Try again in ${waitText(err.retryAfter)}.` : msg
+  }
   if (err instanceof NetworkError) return err.message
   return err instanceof Error ? err.message : 'Something went wrong'
+}
+
+/** "45 seconds", "15 minutes" — for server-provided waits. */
+export function waitText(seconds: number) {
+  if (seconds < 90) return `${Math.ceil(seconds)} seconds`
+  const m = Math.ceil(seconds / 60)
+  return m < 90 ? `${m} minutes` : `${Math.ceil(m / 60)} hours`
 }

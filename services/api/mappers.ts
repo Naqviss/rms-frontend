@@ -45,3 +45,13 @@ export const initialsOf = (name: string) =>
 export function compact<T extends Record<string, unknown>>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
 }
+
+/**
+ * May the caller take `action` next? Uses the server's `allowed_actions` when it names any of the
+ * domain's actions, else the status rule the endpoint documents (the action vocabulary is not in
+ * the OpenAPI yet). UX only: the server still refuses what is not allowed.
+ */
+export function offered(allowed: string[] | undefined, domain: readonly string[], action: string, byStatus: boolean) {
+  const known = (allowed ?? []).filter((a) => domain.includes(a))
+  return known.length ? known.includes(action) : byStatus
+}

@@ -29,6 +29,7 @@ import type {
   IssueReceiptDto,
   KitchenTicketResponseDto,
   LineKitchenStatusDto,
+  MergeOrdersDto,
   OrderLineInputDto,
   OrderLineResponseDto,
   OrderResponseDto,
@@ -37,8 +38,14 @@ import type {
   RecordPaymentDto,
   RefundPaymentDto,
   RefundResponseDto,
+  SettlementResponseDto,
+  SettleOrderDto,
+  SplitLineInputDto,
+  SplitOrderDto,
+  StationQueueLineResponseDto,
   TableStatusDto,
   TransitionOrderDto,
+  VoidLineDto,
 } from '@/services/api/generated/schemas'
 import type {
   DiningTable,
@@ -543,6 +550,56 @@ export function refundPayment(p: PaymentResponseDto, amount: number, key: string
 }
 
 export { fetchOrder }
+
+/* ------------------------------------------------ split, merge, void, tender (3E) */
+
+/** Move `lines` (or part of their quantity) of an unpaid order into a new one. `newOrderId` is the idempotency key. */
+export async function splitOrder(d: OrderResponseDto, lines: SplitLineInputDto[], newOrderId: string, tableId?: string) {
+  const body: SplitOrderDto = { new_order_id: newOrderId, lines, expected_version: d.version, ...(tableId ? { table_id: tableId } : {}) }
+  const created = seen(await api.post<OrderResponseDto>(`/orders/${d.id}/split`, body, { branchId: d.branch_id }))
+  const source = await fetchOrder(d.id, d.branch_id)
+  return { source, created }
+}
+
+/** Merge unpaid orders of the same branch into `target`; the sources are cancelled as merged. */
+export async function mergeOrders(target: OrderResponseDto, sources: OrderResponseDto[]) {
+  const body: MergeOrdersDto = { expected_version: target.version, sources: sources.map((s) => ({ order_id: s.id, expected_version: s.version })) }
+  const merged = seen(await api.post<OrderResponseDto>(`/orders/${target.id}/merge`, body, { branchId: target.branch_id }))
+  await Promise.allSettled(sources.map((s) => fetchOrder(s.id, s.branch_id)))
+  return merged
+}
+
+/** Void a whole line, or `quantity` units of it, on an unpaid order. The server re-prices exactly. */
+export async function voidOrderLine(d: OrderResponseDto, lineId: string, reason: string, quantity?: number) {
+  const body: VoidLineDto = { reason_code: reason, expected_version: d.version, ...(quantity ? { quantity } : {}) }
+  return seen(await api.post<OrderResponseDto>(`/orders/${d.id}/lines/${lineId}/void`, body, { branchId: d.branch_id }))
+}
+
+/** Unpaid orders of a branch that could be merged into `target`. */
+export async function mergeCandidates(target: OrderResponseDto) {
+  const rows = await api.listAll<OrderResponseDto>('/orders', { branchId: target.branch_id }, 3)
+  const open: BackendStatus[] = ['draft', 'placed', 'accepted', 'preparing', 'ready', 'served']
+  return rows.map(seen).filter((o) => o.id !== target.id && o.paid_minor === 0 && open.includes(o.status))
+}
+
+/**
+ * Split tender: several tenders recorded together, all or none. The body is frozen by the caller
+ * with its idempotency key, so a retry after a lost response replays instead of charging twice.
+ */
+export async function settleOrder(d: OrderResponseDto, body: SettleOrderDto) {
+  const settlement = await api.post<SettlementResponseDto>('/payments/settle', body, { branchId: d.branch_id })
+  const order = await fetchOrder(d.id, d.branch_id)
+  return { settlement, order }
+}
+
+/** One kitchen station's lines by preparation state, oldest first. */
+export const stationQueue = (branchId: string, targetId: string) =>
+  api.listAll<StationQueueLineResponseDto>(`/kitchen/stations/${targetId}/lines`, { branchId }, 3)
+
+export function setStationLineStatus(q: StationQueueLineResponseDto, branchId: string, status: KitchenStatus) {
+  const body: LineKitchenStatusDto = { status, expected_version: q.line.version }
+  return api.put<KitchenTicketResponseDto>(`/orders/${q.order_id}/lines/${q.line.id}/kitchen-status`, body, { branchId })
+}
 
 /* ------------------------------------------------------------- kitchen */
 
