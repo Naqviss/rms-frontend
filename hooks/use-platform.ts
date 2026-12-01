@@ -43,7 +43,7 @@ export const useLabelBundle = (locale: string | null) => useLive('bundle', () =>
 // Platform admin --------------------------------------------------------------------------------
 
 export function usePlatformPlans() {
-  const admin = useSession((s) => !!s.me?.is_platform_admin)
+  const admin = useSession((s) => s.platformAdmin)
   return useLive('platform-plans', p.listPlatformPlans, [], admin)
 }
 

@@ -34,6 +34,8 @@ interface SessionState {
   subscription: SubscriptionResponseDto | null
   /** Permission codes as a set, for O(1) checks. */
   permissions: Set<string>
+  /** Platform operator: from the session's account type, or `is_platform_admin` for tenant sessions. */
+  platformAdmin: boolean
 }
 
 export const useSession = create<SessionState>(() => ({
@@ -44,6 +46,7 @@ export const useSession = create<SessionState>(() => ({
   access: null,
   subscription: null,
   permissions: new Set(),
+  platformAdmin: false,
 }))
 
 export function toBranch(b: BranchResponseDto, tenantId: string): Branch {
@@ -63,6 +66,14 @@ const TENANT_KEY = 'rms:v1:tenant'
 /** Load the whole session. Safe to call again (e.g. after switching tenant). */
 export async function bootstrapSession(): Promise<SessionStatus> {
   useSession.setState({ status: 'loading', error: null })
+  // Platform operator sessions are not tenant identities: no /api/me, tenant or branch calls.
+  if (getSession()?.account.account_type === 'platform_admin') {
+    apiScope.tenantId = null
+    apiScope.branchId = null
+    setDirectory('', '', [])
+    useSession.setState({ status: 'platform', me: null, tenant: null, access: null, subscription: null, permissions: new Set(), platformAdmin: true })
+    return 'platform'
+  }
   try {
     const me = await api.get<MeResponseDto>('/me', { branchId: null })
     if (!me.provisioned) {
@@ -72,7 +83,7 @@ export async function bootstrapSession(): Promise<SessionStatus> {
     const active = me.memberships.filter((m) => m.status === 'active')
     if (!active.length) {
       const status: SessionStatus = me.is_platform_admin ? 'platform' : 'no-tenant'
-      useSession.setState({ status, me })
+      useSession.setState({ status, me, platformAdmin: me.is_platform_admin })
       return status
     }
     let remembered: string | null = null
@@ -105,6 +116,7 @@ export async function bootstrapSession(): Promise<SessionStatus> {
       access,
       subscription,
       permissions: new Set(access.permissions),
+      platformAdmin: me.is_platform_admin,
     })
     return 'ready'
   } catch (err) {
@@ -125,7 +137,7 @@ export function clearSession() {
   apiScope.tenantId = null
   apiScope.branchId = null
   setDirectory('', '', [])
-  useSession.setState({ status: 'idle', error: null, me: null, tenant: null, access: null, subscription: null, permissions: new Set() })
+  useSession.setState({ status: 'idle', error: null, me: null, tenant: null, access: null, subscription: null, permissions: new Set(), platformAdmin: false })
 }
 
 /** Plan code → the prototype's three plan tiers used for nav gating. */

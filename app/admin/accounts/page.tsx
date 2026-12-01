@@ -21,6 +21,7 @@ import { usePlatformAccounts, usePlatformRoles, usePlatformWrite } from '@/hooks
 import { formatDate } from '@/lib/utils/format'
 import { errorMessage } from '@/services/api/client'
 import { useSession } from '@/services/api/session'
+import { getSession } from '@/services/api/auth'
 import {
   assignPlatformRoles,
   invitePlatformAccount,
@@ -56,7 +57,8 @@ export default function PlatformAccountsPage() {
  * self-escalation, and this screen also hides role/status changes on your own account.
  */
 function Accounts() {
-  const myId = useSession((s) => s.me?.user_id)
+  // A platform session's own account id; a tenant session's user id otherwise.
+  const myId = useSession((s) => s.me?.user_id) ?? getSession()?.account.id
   const { data, error, isLoading } = usePlatformAccounts()
   const { run } = usePlatformWrite()
   const [inviting, setInviting] = useState(false)

@@ -35,7 +35,15 @@ function StoreSync() {
 export function Providers({ children }: { children: React.ReactNode }) {
   const dir = languageMeta[useAppStore((s) => s.language)].dir
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem
+      disableTransitionOnChange
+      // The server-rendered script sets the theme before paint. In the browser React would otherwise warn that a
+      // client-rendered <script> never runs (React 19.2); marking it as data keeps it inert and silent there.
+      scriptProps={typeof window === 'undefined' ? undefined : { type: 'application/json' }}
+    >
       <SWRConfig value={{ revalidateOnFocus: false, shouldRetryOnError: false, onError: onSWRError }}>
         <TooltipProvider delay={200}>
           <StoreSync />

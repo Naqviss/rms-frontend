@@ -13,6 +13,7 @@ import useSWR, { useSWRConfig, type SWRConfiguration } from 'swr'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/services/api/session'
+import { getSession } from '@/services/api/auth'
 import { errorMessage, markReported, NetworkError } from '@/services/api/client'
 import * as c from '@/services/api/modules/platform-console'
 import { getTenantSubscription } from '@/services/api/modules/platform-admin'
@@ -21,8 +22,8 @@ const PREFIX = 'console'
 const quiet: SWRConfiguration = { revalidateOnFocus: false, onError: () => undefined }
 
 function useKey(name: string, ...parts: (string | null | undefined)[]) {
-  const userId = useSession((s) => s.me?.user_id)
-  const admin = useSession((s) => !!s.me?.is_platform_admin)
+  const userId = useSession((s) => s.me?.user_id) ?? getSession()?.account.id
+  const admin = useSession((s) => s.platformAdmin)
   if (!admin || parts.some((p) => p === null || p === undefined)) return null
   return `${PREFIX}:${name}:${userId ?? ''}:${parts.join(':')}`
 }

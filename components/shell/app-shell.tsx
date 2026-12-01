@@ -180,11 +180,15 @@ function AuthGuard({ children, mode }: { children: React.ReactNode; mode: 'app' 
   }, [branchIds, sessionStatus])
 
   // Staff only work in the branches they are assigned to.
+  // Waits for the session: before it resolves the user has no branches yet. Only writes a real change, because a
+  // fresh empty array on every pass re-triggers this effect forever on a direct page load.
   useEffect(() => {
-    if (!hydrated || !username || owner) return
+    if (!hydrated || !username || owner || sessionStatus !== 'ready') return
     const allowed = branchIds.filter((id) => user.branchIds.includes(id))
-    if (!allowed.length || allowed.length !== branchIds.length) setBranches(allowed.length ? allowed : user.branchIds)
-  }, [hydrated, username, owner, user, branchIds, setBranches])
+    const next = allowed.length ? allowed : user.branchIds
+    if (next.length === branchIds.length && next.every((id, i) => id === branchIds[i])) return
+    setBranches(next)
+  }, [hydrated, username, owner, user, branchIds, setBranches, sessionStatus])
 
   if (!hydrated || !signedIn || sessionStatus === 'idle' || sessionStatus === 'loading') {
     return (
@@ -288,8 +292,8 @@ export function AppShell({ children, mode = 'app' }: { children: React.ReactNode
             <div className="flex items-center gap-0.5">
               {mode === 'app' && <SyncIndicator />}
               <LanguageToggle />
-              <NotificationsMenu />
-              <PlanBadge />
+              {mode === 'app' && <NotificationsMenu />}
+              {mode === 'app' && <PlanBadge />}
               <UserMenu mode={mode} />
             </div>
           </header>

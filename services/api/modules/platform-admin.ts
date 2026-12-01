@@ -1,6 +1,6 @@
 /**
  * Platform administration (operator console under /admin) — only for identities with
- * `is_platform_admin` (GET /api/me). The backend re-checks every call.
+ * a platform session (or `is_platform_admin` from GET /api/me). The backend re-checks every call.
  *
  *   GET  /api/platform/tenants                                   tenants (newest first)
  *   POST /api/platform/tenants/{tenantId}/status                 suspend / reactivate / cancel / archive
@@ -28,7 +28,7 @@ import type { Tenant } from '@/types'
 
 const noBranch = { branchId: null } as const
 
-export const isPlatformAdmin = () => !!useSession.getState().me?.is_platform_admin
+export const isPlatformAdmin = () => useSession.getState().platformAdmin
 
 function requireAdmin() {
   if (!isPlatformAdmin()) throw new UnsupportedOperationError('Platform admin', 'this console (platform administrators only)')

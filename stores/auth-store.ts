@@ -75,7 +75,7 @@ export const useAuthStore = create<AuthState>()(
 /** Landing screen for the session's role (after GET /api/me/access has resolved). */
 export function homeScreen() {
   const s = useSession.getState()
-  if (s.status === 'platform' || (s.me?.is_platform_admin && getSession()?.account.account_type === 'platform_admin')) return '/admin/tenants'
+  if (s.status === 'platform') return '/admin/tenants'
   return homeFor[roleIdOf(useSession.getState().access?.role_codes ?? [])]
 }
 
@@ -83,6 +83,7 @@ export function homeScreen() {
 export function useAccount() {
   const username = useAuthStore((s) => s.username)
   const me = useSession((s) => s.me)
+  const isPlatformAdmin = useSession((s) => s.platformAdmin)
   const access = useSession((s) => s.access)
   const role = roleIdOf(access?.role_codes ?? [])
   // Tenant-wide members get the cross-branch view; branch staff are locked to their branches.
@@ -98,7 +99,7 @@ export function useAccount() {
     status: 'active',
     color: colorFor(me?.user_id ?? username ?? 'x'),
   }
-  return { account, user, owner, home: account?.home ?? '/dashboard', isPlatformAdmin: Boolean(me?.is_platform_admin) }
+  return { account, user, owner, home: account?.home ?? '/dashboard', isPlatformAdmin }
 }
 
 /** True once the persisted session has been read from storage, so guards never redirect on the server render. */
