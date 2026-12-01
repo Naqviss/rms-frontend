@@ -213,30 +213,54 @@ function buildMarket(scene) {
   const ticket=new T.Mesh(new T.PlaneGeometry(.53,.4),new T.MeshBasicMaterial({map:ticketMap}));
   ticket.position.set(3.13,1.62,.69);scene.add(ticket);
   box(scene,3.13,1.84,.68,.67,.06,.09,dark);
+  // Scooter and rider share the pedestrians' scale: a 1.5-unit adult, 0.4-unit wheels, a seat 0.76 up.
+  // The bike faces -x (front wheel at -x), the delivery box sits over the rear wheel.
   const scooter=new T.Group();scene.add(scooter);
   const wheels=[];
-  for(const x of [-.66,.68]){
-    const wheel=new T.Group();scooter.add(wheel);wheel.position.set(x,.39,0);
-    const tire=drum(wheel,0,0,0,.31,.31,.19,dark);tire.rotation.x=Math.PI/2;
-    const rim=drum(wheel,0,0,.105,.18,.18,.04,'#e2c5a2');rim.rotation.x=Math.PI/2;
-    box(wheel,0,0,.135,.28,.035,.018,wood);wheels.push(wheel);
+  const chrome='#cfd0d6', rubber='#26262a', seatDark='#2a2a2e';
+  for(const x of [-.6,.6]){
+    const wheel=new T.Group();scooter.add(wheel);wheel.position.set(x,.2,0);
+    const tire=drum(wheel,0,0,0,.2,.2,.13,rubber);tire.rotation.x=Math.PI/2;
+    const rim=drum(wheel,0,0,0,.128,.128,.135,'#b9bcc4');rim.rotation.x=Math.PI/2;
+    for(const side of [-1,1]){
+      const cap=drum(wheel,0,0,side*.07,.04,.04,.02,'#6e7078');cap.rotation.x=Math.PI/2;
+      for(let i=0;i<5;i++) box(wheel,0,0,side*.069,.23,.018,.008,'#8c8f98').rotation.z=i*Math.PI/5;
+    }
+    wheels.push(wheel);
   }
-  box(scooter,.02,.54,0,1.34,.15,.43,wine);
-  orb(scooter,.42,.76,0,.41,wine).scale.set(1.25,.78,.7);
-  box(scooter,.24,1,0,.76,.14,.44,dark);
-  const fork=box(scooter,-.59,.9,0,.15,.99,.18,wine);fork.rotation.z=-.18;
-  box(scooter,-.51,1.36,0,.16,.09,.61,dark);
-  orb(scooter,-.62,1.29,.01,.14,ivory);
-  box(scooter,.91,1.36,0,.85,.74,.72,ivory);
-  box(scooter,.91,1.75,0,.9,.09,.77,wine);
-  box(scooter,.91,1.02,0,.87,.09,.75,wine);
-  // Transparent brand texture for the delivery box faces.
+  // Floorboard, tapered rear cowl, leg shield and mudguards.
+  box(scooter,-.04,.27,0,.66,.05,.36,'#3a393d');
+  orb(scooter,.5,.5,0,.3,wine).scale.set(1.2,.85,.62);
+  box(scooter,.36,.46,0,.3,.34,.3,wine);
+  const shield=box(scooter,-.36,.62,0,.08,.66,.4,wine);shield.rotation.z=.2;
+  box(scooter,-.6,.45,0,.4,.04,.17,wine).rotation.z=.04;
+  box(scooter,.6,.44,0,.42,.04,.2,wine);
+  // Seat, rack, exhaust and rear lights.
+  box(scooter,.3,.72,0,.64,.09,.3,seatDark);
+  box(scooter,.62,.805,0,.54,.03,.44,'#3a393d');
+  drum(scooter,.5,.3,.2,.04,.04,.44,chrome).rotation.z=Math.PI/2;
+  box(scooter,.9,.54,0,.04,.07,.16,'#d4243a');
+  box(scooter,.9,.4,0,.02,.1,.2,'#f1efe7');
+  // Front fork, headlight, handlebar with grips and mirrors.
+  for(const side of [-1,1]){
+    const fork=box(scooter,-.5,.525,side*.09,.035,.68,.035,chrome);fork.rotation.z=-.3;
+    box(scooter,-.36,.95,side*.31,.1,.05,.05,seatDark);
+    box(scooter,-.34,1.05,side*.27,.015,.2,.015,chrome).rotation.z=.2;
+    orb(scooter,-.31,1.17,side*.29,.05,chrome).scale.set(.5,1,1.2);
+  }
+  box(scooter,-.37,.93,0,.05,.05,.62,seatDark);
+  box(scooter,-.42,.88,0,.14,.14,.26,wine);
+  orb(scooter,-.5,.84,0,.075,'#fff3c4');
+  // Delivery box with the brand on both faces.
+  box(scooter,.62,1.05,0,.5,.44,.48,ivory);
+  box(scooter,.62,1.29,0,.54,.05,.52,wine);
+  box(scooter,.62,.85,0,.54,.04,.52,wine);
   const logo=new T.TextureLoader().load('/market/soqive-decal.png',()=>scene.dispatchEvent({type:'assetready',name:'logo'}),undefined,()=>scene.dispatchEvent({type:'assetready',name:'logo'}));
   logo.colorSpace=T.SRGBColorSpace;
   const decal=new T.MeshBasicMaterial({map:logo,transparent:true,depthWrite:false});
   for(const side of [-1,1]){
-    const face=new T.Mesh(new T.PlaneGeometry(.79,.30),decal);
-    face.position.set(.91,1.39,side*.366);face.rotation.y=side<0?Math.PI:0;
+    const face=new T.Mesh(new T.PlaneGeometry(.42,.16),decal);
+    face.position.set(.62,1.05,side*.242);face.rotation.y=side<0?Math.PI:0;
     scooter.add(face);
   }
   function limb(from,to,r,color){
@@ -245,20 +269,24 @@ function buildMarket(scene) {
     const segment=drum(scooter,center.x,center.y,center.z,r,r,start.distanceTo(end),color);
     segment.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());
   }
-  const skin='#b77f61', uniform='#73334a', denim='#39474d';
-  orb(scooter,.09,1.36,0,.35,uniform).scale.set(.82,1.2,.79);
-  orb(scooter,-.025,1.88,0,.22,skin);
-  const helmet=mesh(scooter,new T.SphereGeometry(.264,24,14,0,Math.PI*2,0,Math.PI*.63),wine,-.02,1.92,0);
-  helmet.rotation.z=.13;
-  box(scooter,-.21,1.97,0,.25,.05,.38,dark);
+  // Rider: relaxed seated posture, hands on the grips, feet on the floorboard.
+  const skin='#b77f61', jacket='#73334a', denim='#39474d';
+  orb(scooter,.26,.86,0,.14,denim).scale.set(1.05,.8,1.3);
+  const torso=orb(scooter,.17,1.08,0,.2,jacket);torso.scale.set(.62,1.15,.95);torso.rotation.z=.12;
+  limb([.07,1.3,0],[.06,1.37,0],.045,skin);
+  orb(scooter,.05,1.46,0,.1,skin);
+  const helmet=mesh(scooter,new T.SphereGeometry(.14,24,14,0,Math.PI*2,0,Math.PI*.63),wine,.06,1.48,0);
+  helmet.rotation.z=.12;
+  box(scooter,-.06,1.46,0,.05,.06,.19,seatDark);
   for(const side of [-1,1]){
-    const z=side*.19;
-    limb([.11,1.15,z],[-.26,.94,z],.115,denim);
-    limb([-.26,.94,z],[-.18,.64,z],.09,denim);
-    box(scooter,-.23,.62,z,.29,.11,.15,dark);
-    limb([.02,1.58,z],[-.19,1.34,z*1.24],.088,uniform);
-    limb([-.19,1.34,z*1.24],[-.46,1.38,z*1.32],.066,skin);
-    orb(scooter,-.46,1.38,z*1.32,.08,skin);
+    const z=side*.11;
+    limb([.26,.84,z],[-.1,.8,z*1.25],.07,denim);
+    limb([-.1,.8,z*1.25],[-.2,.42,z*1.25],.058,denim);
+    box(scooter,-.24,.345,z*1.25,.25,.08,.11,seatDark);
+    const sz=side*.18;
+    limb([.07,1.24,sz],[-.12,1.0,side*.24],.052,jacket);
+    limb([-.12,1.0,side*.24],[-.36,.92,side*.28],.045,jacket);
+    orb(scooter,-.37,.92,side*.28,.05,seatDark);
   }
   return {scooter,wheels,shopper,dish,scanLight,textures:[label,cafeSign,logo,ticketMap,posMap]};
 
@@ -286,6 +314,54 @@ function dress(model,outfit){
   });
 }
 
+// The source head is a flat-faced box, so cut it away and fit a rounded head with hair and a face.
+// Everything is built in the mesh's bind space, then moved into the neck bone's space so it animates.
+function addFace(model,outfit){
+  model.updateMatrixWorld(true);
+  model.traverse(o=>{
+    if(!o.isSkinnedMesh)return;
+    const g=o.geometry, pos=g.attributes.position, H=1.5065, HEAD=.845;
+    const min=new T.Vector3(1e9,1e9,1e9), max=new T.Vector3(-1e9,-1e9,-1e9), v=new T.Vector3();
+    let foot=0,fn=0,shin=0,sn=0,neckTop=0;
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i);const h=v.z/H;
+      if(h>HEAD){min.min(v);max.max(v);}
+      else{if(h>.7)neckTop=Math.max(neckTop,v.z);if(h<.07){foot+=v.x;fn++;}else if(h>.2&&h<.3){shin+=v.x;sn++;}}
+    }
+    const f=(foot/fn-shin/sn)>=0?1:-1;
+    const k=o.skeleton.bones.findIndex(b=>b.name==='Skeleton_neck_joint_2');
+    if(k<0)return;
+    const kept=[], idx=g.index.array;
+    for(let i=0;i<idx.length;i+=3){
+      const hs=[0,1,2].map(n=>pos.getZ(idx[i+n])/H);
+      if(!(Math.max(...hs)>HEAD||Math.min(...hs)>.79))kept.push(idx[i],idx[i+1],idx[i+2]);
+    }
+    g.setIndex(kept);
+    const bone=o.skeleton.bones[k], inv=o.skeleton.boneInverses[k];
+    const cx=(min.x+max.x)/2, cy=(min.y+max.y)/2;
+    const rx=.092, ry=.078, rz=.1, cz=neckTop+.07;
+    const blob=(x,y,z,sx,sy,sz,color,polar)=>{
+      const geo=polar?new T.SphereGeometry(1,20,14,0,Math.PI*2,0,polar):new T.SphereGeometry(1,14,10);
+      if(polar)geo.rotateX(Math.PI/2);          // polar axis along the model's up (Z)
+      geo.scale(sx,sy,sz);geo.translate(x,y,z);geo.applyMatrix4(inv);
+      const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.85}));
+      m.castShadow=true;bone.add(m);
+    };
+    const front=(dy,dz)=>cx+f*rx*Math.sqrt(Math.max(0,1-(dy/ry)**2-(dz/rz)**2));
+    blob(cx,cy,cz,rx,ry,rz,outfit.skin);                                        // head
+    blob(cx,cy,neckTop-.02,.045,.045,.07,outfit.skin);                          // neck
+    blob(cx-f*.008,cy,cz+.008,rx*1.07,ry*1.07,rz*1.04,outfit.hair,Math.PI*.44);  // hair
+    for(const side of [-1,1]){
+      const y=side*.032;
+      blob(front(y,.012)+f*.002,cy+y,cz+.012,.01,.011,.011,'#171211');          // eye
+      blob(front(y,.034)+f*.002,cy+y,cz+.034,.007,.022,.005,outfit.hair);       // brow
+      blob(cx,cy+side*ry*.98,cz-.005,.012,.007,.024,outfit.skin);                // ear
+    }
+    blob(front(0,-.012)+f*.012,cy,cz-.012,.018,.013,.022,outfit.skin);          // nose
+    blob(front(0,-.05)+f*.002,cy,cz-.05,.006,.024,.006,'#6e342c');              // mouth
+  });
+}
+
 class MarketScene extends HTMLElement {
   connectedCallback(){
     let renderer;
@@ -306,12 +382,12 @@ class MarketScene extends HTMLElement {
     new GLTFLoader().load('/market/cesium-man.glb',gltf=>{
       const lanes=[
         {x0:-2.2,x1:-.02,z:1.8,speed:.5,offset:0,height:1.55,outfit:{shirt:'#3f6f8f',trousers:'#38404f',skin:'#b98466',hair:'#2a1c16'}},
-        {x0:3.55,x1:5.05,z:1.78,speed:.42,offset:1.7,height:1.5,outfit:{shirt:'#b4543c',trousers:'#6b5a46',skin:'#8f5f45',hair:'#14100f'}}
+        {x0:3.55,x1:5.05,z:1.76,speed:.42,offset:1.7,height:1.5,outfit:{shirt:'#b4543c',trousers:'#6b5a46',skin:'#8f5f45',hair:'#14100f'}}
       ];
       for(const lane of lanes){
         const model=cloneSkinned(gltf.scene);
         model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
-        dress(model,lane.outfit);
+        dress(model,lane.outfit);addFace(model,lane.outfit);
         // Cesium Man stands about 1.7 units tall in its source file; skinned bounds are unreliable, so scale from that.
         const k=lane.height/1.5065;
         model.scale.setScalar(k);
@@ -350,9 +426,9 @@ class MarketScene extends HTMLElement {
         heading=Math.PI+(along-2*straight-arc)/radius;
         x=4-radius*Math.sin(heading);z=3.35+radius*Math.cos(heading);
       }
-      scooter.position.set(x,-.028,z);
+      scooter.position.set(x,.05,z);
       scooter.rotation.y=-heading;
-      wheels.forEach(w=>w.rotation.z=distance/.31);
+      wheels.forEach(w=>w.rotation.z=distance/.2);
       const phase=motion.matches ? .5 : (elapsed%4)/4;
       let nearCounter=false;
       if(walkers.length){
@@ -383,7 +459,7 @@ class MarketScene extends HTMLElement {
       }else if(view==='cafe'){
         target.set(3.13,1.40,.96);zoom=2.55;
       }else if(view==='rider'){
-        target.set(x,1.03,z);zoom=2.45;
+        target.set(x,.85,z);zoom=3;
       }else{
         target.set(0,1.15,.75);
       }
