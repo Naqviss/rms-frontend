@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LockIcon, MailOpenIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldAlertIcon, UtensilsCrossedIcon } from 'lucide-react'
+import { LockIcon, MailOpenIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -37,9 +38,7 @@ function Brand({ collapsed, mode }: { collapsed?: boolean; mode: 'app' | 'admin'
   const tenantName = useSession((s) => s.tenant?.display_name ?? '')
   return (
     <Link href={mode === 'admin' ? '/admin/tenants' : home} className="flex items-center gap-2.5 px-4 py-4">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
-        <UtensilsCrossedIcon className="size-5" aria-hidden />
-      </span>
+      <Image src="/brand/soqive-mark.svg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-xl shadow-sm" />
       {!collapsed && (
         <span className="leading-tight">
           <span className="block text-[15px] font-semibold text-sidebar-foreground">{t('app.name')}</span>

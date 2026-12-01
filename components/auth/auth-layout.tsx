@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { EyeIcon, EyeOffIcon, LockIcon, UtensilsCrossedIcon } from 'lucide-react'
+import { EyeIcon, EyeOffIcon, LockIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -25,9 +25,7 @@ export function AuthLayout({ title, hint, children, wide }: { title: string; hin
         <div className="absolute inset-0 bg-gradient-to-t from-sidebar via-sidebar/70 to-sidebar/20" aria-hidden />
         <div className="relative flex h-full flex-col justify-between p-10 text-sidebar-foreground">
           <Link href="/login" className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
-              <UtensilsCrossedIcon className="size-5" aria-hidden />
-            </span>
+            <Image src="/brand/soqive-mark.svg" alt="" width={40} height={40} className="size-10 rounded-xl shadow-sm" />
             <span className="text-lg font-semibold">{t('app.name')}</span>
           </Link>
           <div className="max-w-md">
@@ -40,9 +38,7 @@ export function AuthLayout({ title, hint, children, wide }: { title: string; hin
       <main className="flex flex-col px-4 py-6 sm:px-10">
         <div className="flex items-center justify-between">
           <Link href="/login" className="flex items-center gap-2 lg:invisible">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <UtensilsCrossedIcon className="size-4" aria-hidden />
-            </span>
+            <Image src="/brand/soqive-mark.svg" alt="" width={32} height={32} className="size-8 rounded-lg" />
             <span className="font-semibold">{t('app.name')}</span>
           </Link>
           <LanguageToggle />
