@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 384 460 460" role="img" aria-labelledby="brand" width="512" height="512">
+  <title id="brand">Soqive</title>
+  <defs>
+    <linearGradient id="wine" x1="0" y1="0" x2=".87" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#27000c"/><stop offset=".28" stop-color="#700e2c"/><stop offset=".51" stop-color="#30000e"/><stop offset=".77" stop-color="#470519"/><stop offset="1" stop-color="#881c40"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="1" y2=".45"><stop stop-color="#380012"/><stop offset=".48" stop-color="#9a3153"/><stop offset=".83" stop-color="#580b23"/><stop offset="1" stop-color="#30000e"/></linearGradient>
+    <radialGradient id="steel" cx=".43" cy=".22" r=".78"><stop stop-color="#c7c7c7"/><stop offset=".55" stop-color="#777"/><stop offset="1" stop-color="#424242"/></radialGradient>
+    <radialGradient id="dot" cx=".43" cy=".17" r=".75"><stop stop-color="#b34b70"/><stop offset=".5" stop-color="#710e32"/><stop offset="1" stop-color="#32000e"/></radialGradient>
+  </defs>
+  <rect x="12" y="384" width="460" height="460" rx="104" fill="#fff8f2"/>
+  <clipPath id="sOnly"><path d="M0 0H430V590H384V900H0Z"/></clipPath>
+  <g clip-path="url(#sOnly)">
+  <g fill="url(#wine)">
+    <path d="M240 621C191 604 130 579 137 511C142 460 202 414 272 414C335 414 387 446 395 495C398 521 387 542 364 543C345 544 335 530 335 510C334 476 300 460 268 462C224 462 201 487 203 517C204 538 220 555 241 565C239 582 259 591 240 621Z"/>
+    <path d="M291 589C358 615 392 655 381 713C370 770 317 808 238 808C151 807 86 757 85 689C84 663 99 629 125 618C145 609 162 622 158 640C155 651 143 665 141 684C131 739 178 768 243 769C299 770 340 750 348 722C357 683 316 650 264 630C276 621 289 610 291 589Z"/>
+    <path fill="url(#fold)" d="M199 438C173 459 159 489 171 520C181 544 209 561 243 577L241 565C213 551 201 533 203 511C206 475 238 461 272 462C314 461 342 478 359 511C354 474 331 452 294 438C258 425 231 427 199 438Z"/>
+    <path d="M290 607C340 630 381 667 370 733C390 697 378 651 348 623C329 607 308 596 291 589Z" fill="url(#fold)"/>
+    <path fill-rule="evenodd" d="M445 619a70 71 0 1 0 0 142a70 71 0 1 0 0-142Zm0 37a33 34 0 1 1 0 68a33 34 0 1 1 0-68Z"/>
+    <path fill-rule="evenodd" d="M589 619a70 70 0 1 0 25 137l13 22c10 18 42 7 34-15l-16-29a70 70 0 0 0-56-115Zm0 37a33 34 0 1 1 0 68a33 34 0 1 1 0-68Z"/>
+    <rect x="671" y="619" width="38" height="141" rx="19"/>
+    <path d="M719 649C708 626 741 605 754 631L790 701L825 631C838 606 873 625 860 650L808 749C801 764 780 765 772 749Z"/>
+    <path d="M981 644C955 609 904 613 878 641C842 677 854 733 895 753C931 769 969 758 990 723C969 724 955 724 945 718C922 732 895 714 895 689C895 668 910 655 931 656C947 645 960 643 981 644Z"/>
+    <path d="M950 665Q953 658 966 658H992C1004 658 1004 676 992 676H960Z"/><rect x="962" y="692" width="51" height="17" rx="8.5"/>
+    <path d="M708 565C733 603 758 597 792 578C835 552 869 540 917 548C977 558 1009 599 1024 657L1032 677H1047C1059 677 1059 694 1047 694H1027Q1019 694 1016 684C1003 630 978 599 937 589C874 573 836 603 790 612C755 620 730 611 712 586Z" fill="url(#fold)"/>
+    <circle cx="690" cy="585.5" r="28" fill="url(#dot)"/>
+  </g>
+  <g fill="url(#steel)">
+    <path d="M248 624C271 597 233 566 256 544L265 537C248 569 283 584 259 612Z M257 624C270 605 279 596 272 579C268 568 274 561 279 557C272 577 295 590 276 612Z"/>
+    <circle cx="249.5" cy="645" r="13.5"/>
+    <path d="M160 717C170 679 204 653 249 653C294 653 328 679 339 717C300 738 204 739 160 717Z M161 725C205 745 294 745 339 725C320 765 181 768 161 725Z"/>
+  </g>
+  <g stroke="#545454" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1043 625L1195 623L1165 728L1041 730M1033 711L1045 757H1152"/>
+    <circle cx="1043" cy="798" r="17.5"/><circle cx="1154" cy="798" r="17.5"/>
+  </g>
+  </g>
+</svg>

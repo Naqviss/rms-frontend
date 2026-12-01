@@ -8,15 +8,34 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
 const urdu = Noto_Nastaliq_Urdu({ subsets: ['arabic'], variable: '--font-urdu', display: 'swap' })
 
+const siteUrl =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
+
+const description = 'Orders, stock, reservations and deliveries for shops and restaurants, in one place.'
+
 export const metadata: Metadata = {
+  // Resolves the relative icon and preview-image URLs Next generates into absolute ones.
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'Zaiqa RMS - Restaurant Management System',
-    template: '%s | Zaiqa RMS',
+    default: 'Soqive | Restaurant & Shop Management System',
+    template: '%s | Soqive',
   },
-  description:
-    'Multi-tenant restaurant management platform: POS, orders, inventory, vendors, menu, finance and reports in English and Urdu.',
+  description,
+  applicationName: 'Soqive',
   generator: 'v0.app',
   verification: { google: 'a1KEMWie_uYogo7DcHaePUd5a6LTr-GBhNzdgsCKagg' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Soqive',
+    title: 'Soqive | From counter to doorstep',
+    description,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Soqive | From counter to doorstep',
+    description,
+  },
 }
 
 export const viewport: Viewport = {
