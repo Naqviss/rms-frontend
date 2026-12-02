@@ -135,8 +135,8 @@ function SetupFlow() {
             </Field>
             {tenantNeeded && (
               <Field>
-                <FieldLabel htmlFor="tenant">Restaurant</FieldLabel>
-                <Input id="tenant" placeholder="your-restaurant" value={tenant} onChange={(e) => setTenant(e.target.value)} />
+                <FieldLabel htmlFor="tenant">Workspace address</FieldLabel>
+                <Input id="tenant" placeholder="your-business" value={tenant} onChange={(e) => setTenant(e.target.value)} />
               </Field>
             )}
             <Field>

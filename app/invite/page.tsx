@@ -45,7 +45,7 @@ function AcceptInvitation() {
     try {
       await acceptOwnerInvitation(token, pw)
       await adopt()
-      toast.success('Welcome! Your restaurant is ready.')
+      toast.success('Your workspace is ready.')
       router.replace('/dashboard')
     } catch (err) {
       setError(errorMessage(err))
@@ -94,7 +94,7 @@ function AcceptInvitation() {
 
 export default function InvitePage() {
   return (
-    <AuthLayout title="Accept your invitation" hint="You have been invited as the owner of a restaurant. Choose a password to finish.">
+    <AuthLayout title="Accept your invitation" hint="You’ve been invited to manage a Soqive workspace as its owner. Choose a password to finish setting up your account.">
       <Suspense fallback={<Spinner className="mx-auto size-6 text-muted-foreground" />}>
         <AcceptInvitation />
       </Suspense>

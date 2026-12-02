@@ -330,7 +330,7 @@ function BundleSheet({
         <SheetHeader>
           <SheetTitle>{bundle ? bundleName(bundle) : 'New bundle'}</SheetTitle>
           <SheetDescription>
-            {bundle ? `Version ${bundle.version}. Saving replaces the deal; orders already placed keep their snapshot.` : 'Price in your restaurant currency.'}
+            {bundle ? `Version ${bundle.version}. Saving replaces the deal; orders already placed keep their snapshot.` : 'Enter the price in your business currency.'}
           </SheetDescription>
         </SheetHeader>
 

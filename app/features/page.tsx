@@ -2,15 +2,18 @@ import { Header, Footer, groups, productAreas } from '@/components/market/market
 import '../market.css'
 import '../landing.css'
 
-export const metadata = { title: { absolute: 'Restaurant & shop management tools | Soqive' } }
+export const metadata = {
+  title: { absolute: 'Restaurant & Shop Management Features | Soqive' },
+  description: 'Explore tools for restaurant service, retail checkout, inventory, delivery and managing multiple locations.',
+}
 
 export default function Features() {
   return <main className="market management-catalog" dir="ltr">
     <Header/>
     <section className="feature-intro">
-      <h1>Management <em>tools.</em></h1>
-      <p>Explore the planned restaurant, shop and back-office tools by the job your team needs to do.</p>
-      <nav aria-label="Management areas">{productAreas.map(area => <a key={area.id} href={'#'+area.id}>{area.title}</a>)}</nav>
+      <h1>Features for restaurants <em>and shops</em></h1>
+      <p>Find tools for serving guests, running checkout and managing stock, staff and sales.</p>
+      <nav aria-label="Feature categories">{productAreas.map(area => <a key={area.id} href={'#'+area.id}>{area.title}</a>)}</nav>
     </section>
     {productAreas.map(area => <section className="catalog-area" key={area.id} id={area.id}>
       <h2>{area.title}</h2><p>{area.description}</p>

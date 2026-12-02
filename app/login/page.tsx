@@ -102,7 +102,7 @@ function LoginForm() {
       <FieldGroup>
         {tenantNeeded && (
           <Field data-invalid={invalid}>
-            <FieldLabel htmlFor="tenant">Restaurant</FieldLabel>
+            <FieldLabel htmlFor="tenant">Workspace address</FieldLabel>
             <InputGroup>
               <InputGroupAddon>
                 <StoreIcon aria-hidden />
@@ -111,13 +111,13 @@ function LoginForm() {
                 id="tenant"
                 name="tenant"
                 autoComplete="organization"
-                placeholder="your-restaurant"
+                placeholder="your-business"
                 value={tenant}
                 aria-invalid={invalid}
                 onChange={(e) => setTenant(e.target.value)}
               />
             </InputGroup>
-            <FieldDescription>The restaurant&apos;s site address (the part before the domain), as shared by your admin.</FieldDescription>
+            <FieldDescription>Enter the first part of the site address your admin shared, such as your-business.</FieldDescription>
           </Field>
         )}
         <Field data-invalid={invalid}>
@@ -153,9 +153,9 @@ function LoginForm() {
         </Link>
         {accountType === 'tenant_admin' && (
           <p className="text-muted-foreground">
-            New restaurant?{' '}
+            New to Soqive?{' '}
             <Link href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">
-              Create one
+              Create a workspace
             </Link>
           </p>
         )}

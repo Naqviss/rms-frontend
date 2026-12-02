@@ -188,13 +188,13 @@ export default function SignupPage() {
     name.trim() && branchName.trim() && ownerName.trim() && /^[A-Za-z]{2}$/.test(country.trim()) && /^[A-Za-z]{3}$/.test(currency.trim()) && timezone.trim() && !passwordProblem(pw) && pw === pw2 && slugCheck?.available !== false
 
   return (
-    <AuthLayout title="Create your restaurant" hint="A free trial starts right away. You will be the owner." wide={step === 'details'}>
+    <AuthLayout title="Create a workspace" hint="Set up Soqive for your restaurant or shop. Your free trial starts when setup is complete." wide={step === 'details'}>
       <div className="flex flex-col gap-5">
         {step === 'email' && (
           <Field>
             <FieldLabel htmlFor="owner-email">Your email</FieldLabel>
             <Input id="owner-email" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-            <FieldDescription>The verified address becomes the owner account of the new restaurant.</FieldDescription>
+            <FieldDescription>Use the email address you want to sign in with as the owner.</FieldDescription>
           </Field>
         )}
 
@@ -203,20 +203,20 @@ export default function SignupPage() {
         {step === 'details' && (
           <FieldGroup>
             <FieldSet>
-              <FieldLegend>Restaurant</FieldLegend>
+              <FieldLegend>Business details</FieldLegend>
               <Field>
-                <FieldLabel htmlFor="r-name">Name</FieldLabel>
+                <FieldLabel htmlFor="r-name">Business name</FieldLabel>
                 <Input id="r-name" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field data-invalid={slugCheck?.available === false ? true : undefined}>
-                <FieldLabel htmlFor="r-slug">Site address</FieldLabel>
-                <Input id="r-slug" placeholder="generated from the name when empty" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
+                <FieldLabel htmlFor="r-slug">Workspace address</FieldLabel>
+                <Input id="r-slug" placeholder="Based on your business name" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
                 <FieldDescription className={slugCheck?.available === false ? 'text-destructive' : undefined}>
                   {slugCheck
                     ? slugCheck.available
                       ? `"${slugCheck.slug}" is available. Staff use it to sign in.`
                       : SLUG_REASON[slugCheck.reason ?? 'invalid']
-                    : 'Staff type this to sign in. Lowercase letters, digits and hyphens.'}
+                    : 'Staff use this address to sign in. Use lowercase letters, numbers and hyphens.'}
                 </FieldDescription>
               </Field>
               <div className="grid grid-cols-3 gap-3">
@@ -272,9 +272,9 @@ export default function SignupPage() {
         {step === 'provisioning' && (
           <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite">
             {busy ? <Loader2Icon className="size-8 animate-spin text-primary" aria-hidden /> : <AlertCircleIcon className="size-8 text-destructive" aria-hidden />}
-            <p className="font-medium">{busy ? 'Setting up your restaurant…' : 'Setup did not finish'}</p>
+            <p className="font-medium">{busy ? 'Setting up your workspace…' : 'Setup did not finish'}</p>
             <p className="text-sm text-muted-foreground">
-              {busy ? 'This can take a minute. Keep this page open.' : 'Nothing was created twice. Retrying sends the same request again.'}
+              {busy ? 'This can take a minute. Keep this page open.' : 'You can retry setup using the details you already entered.'}
             </p>
           </div>
         )}
@@ -282,7 +282,7 @@ export default function SignupPage() {
         {step === 'existing' && (
           <Alert>
             <CheckCircle2Icon />
-            <AlertTitle>Your restaurant already exists</AlertTitle>
+            <AlertTitle>Your workspace is ready</AlertTitle>
             <AlertDescription>An earlier attempt finished setting it up. Sign in with your email and the password you chose.</AlertDescription>
           </Alert>
         )}
@@ -314,7 +314,7 @@ export default function SignupPage() {
         )}
         {step === 'details' && (
           <Button size="lg" disabled={busy || !detailsValid} onClick={create}>
-            Create restaurant
+            Create workspace
           </Button>
         )}
         {step === 'provisioning' && !busy && retryable && (

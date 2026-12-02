@@ -79,7 +79,7 @@ export default function DomainsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Site address</CardTitle>
-          <CardDescription>Your restaurant&apos;s label, used to route sign-in and your website. It is set when the restaurant is created and cannot be changed here.</CardDescription>
+          <CardDescription>This address identifies your workspace when staff sign in and customers visit your website. It is set during workspace setup.</CardDescription>
         </CardHeader>
         <CardContent>
           {tenant.isLoading ? (

@@ -1,1 +1,1 @@
-Soqive: from counter to doorstep. Orders, stock and deliveries for shops and restaurants.
+Soqive restaurant and shop management.

@@ -5,10 +5,10 @@ import { Coffee, Map, MousePointerClick, Store, Truck } from 'lucide-react'
 import Script from 'next/script'
 
 const stops = [
-  { key: 'street', name: 'Overview', icon: Map, title: 'A shift in motion.', copy: 'Shoppers pay at the mart, plates reach the restaurant pass and the rider pulls up for a pickup.' },
-  { key: 'market', name: 'Mart POS', icon: Store, title: 'At the mart till.', copy: 'Items scan onto the screen, the card is approved and the receipt prints.' },
-  { key: 'cafe', name: 'Restaurant', icon: Coffee, title: 'On the service pass.', copy: 'A kitchen ticket names the table while a plated order moves to the pass and guests eat on the terrace.' },
-  { key: 'rider', name: 'Delivery', icon: Truck, title: 'Dispatch an order.', copy: 'Ride along as the scooter brakes at the restaurant, collects the order and heads out.' },
+  { key: 'street', name: 'Overview', icon: Map, title: 'A look at daily operations', copy: 'Choose a view to explore shop checkout, restaurant service or delivery pickup.' },
+  { key: 'market', name: 'Shop checkout', icon: Store, title: 'At the checkout counter', copy: 'Scan products, take payment and print a receipt.' },
+  { key: 'cafe', name: 'Restaurant', icon: Coffee, title: 'From table to kitchen', copy: 'Kitchen tickets show which table each order is for.' },
+  { key: 'rider', name: 'Delivery', icon: Truck, title: 'Delivery pickup', copy: 'Follow a rider as they collect an order from the restaurant.' },
 ]
 
 /**
@@ -33,7 +33,7 @@ export function StreetTour() {
   return (
     <section className="street-tour" id="street-3d" aria-label="3D street of a shop, a café and a delivery rider">
       <div className="tour-story">
-        <p className="eyebrow">Take a walk</p>
+        <p className="eyebrow">3D tour</p>
         <div className="tour-caption" aria-live="polite">
           <h2>{view.title}</h2>
           <p>{view.copy}</p>

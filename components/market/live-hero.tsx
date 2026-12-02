@@ -17,10 +17,10 @@ import { BarChart3, Bike, Check, ChefHat, MapPin, Pause, Play, Receipt, ScanLine
 type SceneKey = 'overview' | 'pos' | 'kitchen' | 'delivery'
 
 const SCENES: { key: SceneKey; name: string; icon: typeof Store; title: string; copy: string; path: string }[] = [
-  { key: 'overview', name: 'Overview', icon: BarChart3, title: 'Every branch, live.', copy: 'Sales, orders and guests update the moment a bill is paid — at every branch.', path: 'dashboard' },
-  { key: 'pos', name: 'Point of sale', icon: ScanLine, title: 'Ring it up in seconds.', copy: 'Tap or scan items, take cash or card and print the receipt. Try adding an item.', path: 'orders/pos' },
-  { key: 'kitchen', name: 'Kitchen', icon: ChefHat, title: 'Tickets that move themselves.', copy: 'Orders reach the right station instantly. Tap a ticket to bump it along.', path: 'orders/kitchen' },
-  { key: 'delivery', name: 'Delivery', icon: Bike, title: 'Follow every rider.', copy: 'Assign a rider and watch the route. Tap a drop-off pin to send the next order.', path: 'delivery' },
+  { key: 'overview', name: 'Overview', icon: BarChart3, title: 'Branch sales at a glance', copy: 'See sample sales totals and recent orders across branches.', path: 'dashboard' },
+  { key: 'pos', name: 'Point of sale', icon: ScanLine, title: 'Try the checkout', copy: 'Add an item to the basket and try taking a payment.', path: 'orders/pos' },
+  { key: 'kitchen', name: 'Kitchen', icon: ChefHat, title: 'Track kitchen orders', copy: 'Tap a ticket to move an order from preparation to ready.', path: 'orders/kitchen' },
+  { key: 'delivery', name: 'Delivery', icon: Bike, title: 'Follow a delivery', copy: 'Select a drop-off pin to see how a delivery progresses.', path: 'delivery' },
 ]
 
 const SCENE_MS = 9000
@@ -196,7 +196,7 @@ export function LiveHero() {
             </span>
             <span className="url">app.soqive.com/{scene.path}</span>
             <span className="live-pill">
-              <i aria-hidden /> Live
+              <i aria-hidden /> Demo
             </span>
           </div>
           <div className="live-app" ref={appRef}>

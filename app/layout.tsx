@@ -12,7 +12,7 @@ const siteUrl =
   process.env.SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
 
-const description = 'Orders, stock, reservations and deliveries for shops and restaurants, in one place.'
+const description = 'Run your restaurant or shop with Soqive. Manage sales, orders, stock and staff across all your locations.'
 
 export const metadata: Metadata = {
   // Resolves the relative icon and preview-image URLs Next generates into absolute ones.
@@ -28,12 +28,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Soqive',
-    title: 'Soqive | From counter to doorstep',
+    title: 'Soqive | Restaurant & Shop Management System',
     description,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Soqive | From counter to doorstep',
+    title: 'Soqive | Restaurant & Shop Management System',
     description,
   },
 }

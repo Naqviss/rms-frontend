@@ -55,8 +55,8 @@ export function AuthLayout({ title, hint, children, wide }: { title: string; hin
 }
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string; hint: string }[] = [
-  { value: 'tenant_admin', label: 'Owner / admin', hint: 'Restaurant owners and administrators' },
-  { value: 'employee', label: 'Staff', hint: 'Managers, cashiers, waiters, kitchen and riders' },
+  { value: 'tenant_admin', label: 'Owner / admin', hint: 'Business owners and administrators' },
+  { value: 'employee', label: 'Staff', hint: 'Managers, cashiers, service staff, kitchen staff and riders' },
   { value: 'platform_admin', label: 'Platform', hint: 'Platform operators only' },
 ]
 
