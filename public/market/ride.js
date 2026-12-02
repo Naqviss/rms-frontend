@@ -1,6 +1,5 @@
 import * as T from './three.module.min.js';
 import { GLTFLoader } from './GLTFLoader.js';
-import { clone as cloneSkinned } from './SkeletonUtils.js';
 
 function buildMarket(scene) {
   const paints = new Map();
@@ -33,7 +32,7 @@ function buildMarket(scene) {
   sign.width=768;sign.height=128;
   const ctx=sign.getContext('2d');
   ctx.fillStyle=wine;ctx.fillRect(0,0,768,128);
-  ctx.fillStyle=ivory;ctx.font='bold 89px Georgia';ctx.textAlign='center';ctx.fillText('Soqive Market',384,93);
+  ctx.fillStyle=ivory;ctx.font='bold 89px Georgia';ctx.textAlign='center';ctx.fillText('MART',384,93);
   const label=new T.CanvasTexture(sign);
   label.colorSpace=T.SRGBColorSpace;
   const board=new T.Mesh(new T.PlaneGeometry(3.05,.51),new T.MeshBasicMaterial({map:label}));
@@ -54,6 +53,8 @@ function buildMarket(scene) {
     box(scene,x,.45,1.02,.92,.48,.58,wood);
     for(let j=0;j<8;j++) orb(scene,x-.32+(j%4)*.21,.72, .88+Math.floor(j/4)*.22,.126,['#d9533b','#e9a436','#789545'][i]);
   }
+  // Each planter gets a simple built tree; a real tree model replaces the crown once it loads.
+  const trees=[];
   function tree(x,z,seed,blossom){
     let r=seed;const rand=()=>(r=(r*16807)%2147483647)/2147483647;
     // Terracotta planter with a rolled rim, soil and a few fallen leaves.
@@ -64,24 +65,26 @@ function buildMarket(scene) {
       const leaf=box(scene,x+(rand()-.5)*1.5,.086,z+(rand()-.3)*1.1,.09,.012,.06,i%2?'#a8b06a':'#7a9a55');
       leaf.rotation.y=rand()*6;
     }
+    const crown=new T.Group();scene.add(crown);
     // Tapered, slightly leaning trunk with a root flare and forked branches.
-    const trunk=drum(scene,x,1.38,z,.085,.15,1.42,'#8a5b3a');trunk.rotation.z=.05;
-    drum(scene,x,.76,z,.2,.12,.12,'#8a5b3a');
+    const trunk=drum(crown,x,1.38,z,.085,.15,1.42,'#8a5b3a');trunk.rotation.z=.05;
+    drum(crown,x,.76,z,.2,.12,.12,'#8a5b3a');
     for(const [dx,dz,tilt,len] of [[.28,.02,-.78,.78],[-.26,-.1,.72,.7],[.04,.26,-.6,.6]]){
-      const b=drum(scene,x+dx*.5,2.05,z+dz*.5,.035,.06,len,'#8a5b3a');
+      const b=drum(crown,x+dx*.5,2.05,z+dz*.5,.035,.06,len,'#8a5b3a');
       if(dz>.2)b.rotation.x=tilt;else b.rotation.z=tilt;
     }
     // Layered canopy: clustered lobes in several greens, with lighter tips on top.
     const greens=['#3f6d46','#548454','#5f8f55','#729664','#86a96b'];
     const lobes=[[0,2.15,0,.66],[.5,2.0,.12,.46],[-.5,2.02,-.1,.48],[.12,2.0,.5,.44],[-.1,2.1,-.5,.46],[.3,2.62,.1,.46],[-.28,2.6,-.12,.42],[0,2.95,0,.34]];
     lobes.forEach(([dx,dy,dz,rad],k)=>{
-      const lobe=orb(scene,x+dx,dy,z+dz,rad,greens[(k+Math.floor(seed))%greens.length]);
+      const lobe=orb(crown,x+dx,dy,z+dz,rad,greens[(k+Math.floor(seed))%greens.length]);
       lobe.scale.set(1,.82+rand()*.12,1);
     });
     for(let i=0;i<(blossom?16:7);i++){
       const a=rand()*Math.PI*2,h=2.05+rand()*.95,rad=.5+rand()*.25;
-      orb(scene,x+Math.cos(a)*rad,h,z+Math.sin(a)*rad,blossom?.05:.07,blossom?(i%3?'#e9a3b5':'#f6d3da'):'#9bbb7c');
+      orb(crown,x+Math.cos(a)*rad,h,z+Math.sin(a)*rad,blossom?.05:.07,blossom?(i%3?'#e9a3b5':'#f6d3da'):'#9bbb7c');
     }
+    trees.push({crown,x,z,blossom});
   }
   tree(-4.28,-1,7,false);tree(5.4,-1.75,13,true);
   // The cafe has a taller facade, enclosed display windows and a terrace.
@@ -104,7 +107,7 @@ function buildMarket(scene) {
   const cafeContext=cafeCanvas.getContext('2d');
   cafeContext.fillStyle=sage;cafeContext.fillRect(0,0,768,128);
   cafeContext.fillStyle=ivory;cafeContext.textAlign='center';cafeContext.font='70px Georgia';
-  cafeContext.fillText('CORNER CAFÉ',384,88);
+  cafeContext.fillText('RESTAURANT',384,88);
   const cafeSign=new T.CanvasTexture(cafeCanvas);
   cafeSign.colorSpace=T.SRGBColorSpace;
   const fascia=new T.Mesh(new T.PlaneGeometry(2.55,.43),new T.MeshBasicMaterial({map:cafeSign}));
@@ -146,43 +149,77 @@ function buildMarket(scene) {
   for(const x of [-2.32,-1.33,-.34]){
     for(const y of [.31,.48,.61]) box(scene,x,y,1.323,.94,.047,.027,'#d8a673');
   }
-  // Compact shop checkout with an illuminated scanner bed.
+  // Shop checkout: counter with a scanner bed, POS touchscreen, card terminal, receipt
+  // printer, hand scanner and a cash drawer. The screen, receipt and drawer follow the sale.
   box(scene,.73,.52,1.28,1.17,.86,.53,wood);
   box(scene,.73,.98,1.28,1.25,.09,.64,ivory);
+  box(scene,.73,.938,1.6,1.25,.014,.02,'#d9c7a6');
   box(scene,.68,1.04,1.33,.32,.045,.40,dark);
+  box(scene,.68,1.064,1.33,.27,.004,.34,'#5c5a60');
   const scanLight=box(scene,.68,1.067,1.33,.045,.014,.36,'#ee4b53');
-  // POS terminal: weighted base, neck and a tilted touchscreen showing a live order.
+  // Produce waiting on the counter, then bagged after scanning.
+  const produce=[];
+  [['#d9533b',.2],['#789545',.09],['#e9a436',.15]].forEach(([c,dz],i)=>{
+    const item=orb(scene,.3+i*.08,1.1,1.42-dz,.065,c);item.userData.home=item.position.clone();produce.push(item);
+  });
+  const bag=new T.Group();bag.position.set(1.18,1.03,1.43);scene.add(bag);
+  box(bag,0,.1,0,.2,.22,.14,'#e7d2a8');box(bag,0,.215,0,.2,.012,.14,'#cdb488');
+  // POS terminal: weighted base, neck and a tilted touchscreen showing the live sale.
   box(scene,1.12,1.05,1.08,.4,.03,.3,dark);
   box(scene,1.12,1.18,1.07,.07,.25,.06,dark);
   const posCanvas=document.createElement('canvas');
   posCanvas.width=512;posCanvas.height=352;
   const pc=posCanvas.getContext('2d');
-  pc.fillStyle='#f7f3f4';pc.fillRect(0,0,512,352);
-  pc.fillStyle='#580b23';pc.fillRect(0,0,512,54);
-  pc.fillStyle='#fff';pc.font='bold 28px sans-serif';pc.textAlign='left';pc.fillText('New sale',20,37);
-  pc.font='22px sans-serif';pc.textAlign='right';pc.fillText('Counter 1',492,36);
-  pc.fillStyle='#2a2326';
-  [['Tomatoes  1 kg','Rs 240'],['Fresh greens  2','Rs 180'],['Seasonal fruit  1.5 kg','Rs 420']].forEach(([n,a],i)=>{
-    const y=96+i*46;
-    pc.textAlign='left';pc.font='24px sans-serif';pc.fillText(n,20,y);
-    pc.textAlign='right';pc.fillText(a,492,y);
-    pc.fillStyle='#ddd2d6';pc.fillRect(20,y+14,472,2);pc.fillStyle='#2a2326';
-  });
-  pc.textAlign='left';pc.font='bold 30px sans-serif';pc.fillText('Total',20,258);
-  pc.textAlign='right';pc.fillText('Rs 840',492,258);
-  pc.fillStyle='#2f8f5b';pc.beginPath();pc.roundRect(20,280,472,54,10);pc.fill();
-  pc.fillStyle='#fff';pc.textAlign='center';pc.font='bold 28px sans-serif';pc.fillText('Charge Rs 840',256,317);
+  const SALE=[['Tomatoes','1 kg',240],['Fresh greens','2',180],['Seasonal fruit','1.5 kg',420]];
+  function drawPos(lines,paid){
+    pc.fillStyle='#f7f3f4';pc.fillRect(0,0,512,352);
+    pc.fillStyle='#580b23';pc.fillRect(0,0,512,54);
+    pc.fillStyle='#fff';pc.font='bold 28px sans-serif';pc.textAlign='left';pc.fillText(paid?'Paid':'New sale',20,37);
+    pc.font='22px sans-serif';pc.textAlign='right';pc.fillText('Counter 1 · 18:42',492,36);
+    pc.fillStyle='#2a2326';
+    let total=0;
+    SALE.slice(0,lines).forEach(([n,q,a],i)=>{
+      const y=96+i*46;total+=a;
+      pc.textAlign='left';pc.font='24px sans-serif';pc.fillText(`${n}  ${q}`,20,y);
+      pc.textAlign='right';pc.fillText(`Rs ${a}`,492,y);
+      pc.fillStyle='#ddd2d6';pc.fillRect(20,y+14,472,2);pc.fillStyle='#2a2326';
+    });
+    if(!lines){pc.fillStyle='#9a8d91';pc.textAlign='center';pc.font='italic 24px sans-serif';pc.fillText('Scan an item to start',256,150);pc.fillStyle='#2a2326';}
+    pc.textAlign='left';pc.font='bold 30px sans-serif';pc.fillText('Total',20,258);
+    pc.textAlign='right';pc.fillText(`Rs ${total}`,492,258);
+    pc.fillStyle=paid?'#2f8f5b':lines?'#580b23':'#c9bcc0';pc.beginPath();pc.roundRect(20,280,472,54,10);pc.fill();
+    pc.fillStyle='#fff';pc.textAlign='center';pc.font='bold 28px sans-serif';pc.fillText(paid?'✓ Card approved':`Charge Rs ${total}`,256,317);
+    posMap.needsUpdate=true;
+  }
   const posMap=new T.CanvasTexture(posCanvas);
   posMap.colorSpace=T.SRGBColorSpace;posMap.anisotropy=4;
+  drawPos(0,false);
   const posUnit=new T.Group();posUnit.position.set(1.12,1.48,1.06);posUnit.rotation.x=-.22;scene.add(posUnit);
   box(posUnit,0,0,0,.62,.45,.04,dark);
+  box(posUnit,0,-.215,.012,.6,.02,.03,'#2c2b2e');
   const posScreen=new T.Mesh(new T.PlaneGeometry(.55,.378),new T.MeshBasicMaterial({map:posMap}));
   posScreen.position.z=.022;posUnit.add(posScreen);
-  // Receipt printer with a paper strip, and a cash drawer in the counter front.
+  // Card terminal with a keypad and a small screen that turns green when the card is approved.
+  const cardUnit=new T.Group();cardUnit.position.set(1.0,1.04,1.43);cardUnit.rotation.set(-.35,-.35,0);scene.add(cardUnit);
+  box(cardUnit,0,.05,0,.12,.1,.2,'#2e2d31');
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)box(cardUnit,-.03+c*.03,.103,.0+r*.03,.022,.006,.022,'#cfcfd4');
+  const cardScreen=box(cardUnit,0,.103,-.06,.09,.006,.05,'#3a5a7a');
+  box(cardUnit,0,.06,.105,.06,.02,.01,'#6b6a70');
+  // Corded hand scanner resting in its cradle.
+  const gun=new T.Group();gun.position.set(.27,1.1,1.16);gun.rotation.set(0,.5,-.5);scene.add(gun);
+  box(gun,0,0,0,.06,.16,.05,'#3b3a3e');box(gun,.04,.08,0,.12,.05,.06,'#3b3a3e');box(gun,.1,.08,0,.01,.035,.045,'#e53b44');
+  // Receipt printer: the paper grows while it prints and is torn off after the sale.
   box(scene,.38,1.1,1.0,.26,.12,.2,dark);
+  box(scene,.38,1.16,.97,.18,.01,.05,'#1c1b1e');
   const paper=box(scene,.38,1.2,1.0,.16,.14,.012,'#fffdf4');paper.rotation.x=-.25;
-  box(scene,.73,.78,1.552,.82,.13,.02,'#3b3a3d');
-  box(scene,.73,.78,1.568,.22,.03,.014,'#d8a673');
+  paper.geometry.translate(0,.07,0);paper.position.y=1.13;paper.scale.y=.15;
+  // Cash drawer slides out of the counter front when the sale completes.
+  const drawer=new T.Group();drawer.position.set(.73,.78,1.552);scene.add(drawer);
+  box(drawer,0,0,0,.82,.13,.02,'#3b3a3d');
+  box(drawer,0,0,.016,.22,.03,.014,'#d8a673');
+  box(drawer,0,.02,-.2,.78,.06,.38,'#2d2c30');
+  for(let i=0;i<4;i++)box(drawer,-.27+i*.18,.06,-.2,.14,.02,.3,['#7fa66c','#c9a46a','#8bb0c9','#b78ca6'][i]);
+  const pos={draw:drawPos,paper,drawer,cardScreen,produce,bag,state:''};
   // A shopper steps up to the checkout with a basket of produce, then pays.
   const shopper=new T.Group();shopper.position.set(-.22,.085,1.78);shopper.rotation.y=.5;shopper.scale.setScalar(.86);scene.add(shopper);
   const shirt='#2f7f76', trousers='#3f4660', skinTone='#a9724f';
@@ -263,103 +300,43 @@ function buildMarket(scene) {
     face.position.set(.62,1.05,side*.242);face.rotation.y=side<0?Math.PI:0;
     scooter.add(face);
   }
+  // Built rider (fallback until the character model loads).
+  const riderParts=new T.Group();scooter.add(riderParts);
   function limb(from,to,r,color){
     const start=new T.Vector3(...from), end=new T.Vector3(...to);
     const center=start.clone().lerp(end,.5);
-    const segment=drum(scooter,center.x,center.y,center.z,r,r,start.distanceTo(end),color);
+    const segment=drum(riderParts,center.x,center.y,center.z,r,r,start.distanceTo(end),color);
     segment.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());
   }
   // Rider: relaxed seated posture, hands on the grips, feet on the floorboard.
   const skin='#b77f61', jacket='#73334a', denim='#39474d';
-  orb(scooter,.26,.86,0,.14,denim).scale.set(1.05,.8,1.3);
-  const torso=orb(scooter,.17,1.08,0,.2,jacket);torso.scale.set(.62,1.15,.95);torso.rotation.z=.12;
+  orb(riderParts,.26,.86,0,.14,denim).scale.set(1.05,.8,1.3);
+  const torso=orb(riderParts,.17,1.08,0,.2,jacket);torso.scale.set(.62,1.15,.95);torso.rotation.z=.12;
   limb([.07,1.3,0],[.06,1.37,0],.045,skin);
-  orb(scooter,.05,1.46,0,.1,skin);
-  const helmet=mesh(scooter,new T.SphereGeometry(.14,24,14,0,Math.PI*2,0,Math.PI*.63),wine,.06,1.48,0);
+  orb(riderParts,.05,1.46,0,.1,skin);
+  const helmet=mesh(riderParts,new T.SphereGeometry(.14,24,14,0,Math.PI*2,0,Math.PI*.63),wine,.06,1.48,0);
   helmet.rotation.z=.12;
-  box(scooter,-.06,1.46,0,.05,.06,.19,seatDark);
+  // Face (the bike faces -x): eyes, brows, nose and mouth under the helmet peak.
+  for(const side of [-1,1]){
+    orb(riderParts,-.042,1.475,side*.036,.014,'#1d1513');
+    box(riderParts,-.05,1.502,side*.036,.012,.008,.03,'#3a241c');
+    orb(riderParts,.03,1.46,side*.098,.022,skin).scale.set(.6,1,.5);
+  }
+  orb(riderParts,-.1,1.455,0,.02,skin).scale.set(1,.9,.8);
+  box(riderParts,-.088,1.422,0,.008,.009,.045,'#7c3a30');
+  box(riderParts,-.085,1.545,0,.07,.016,.22,seatDark).rotation.z=-.18;
   for(const side of [-1,1]){
     const z=side*.11;
     limb([.26,.84,z],[-.1,.8,z*1.25],.07,denim);
     limb([-.1,.8,z*1.25],[-.2,.42,z*1.25],.058,denim);
-    box(scooter,-.24,.345,z*1.25,.25,.08,.11,seatDark);
+    box(riderParts,-.24,.345,z*1.25,.25,.08,.11,seatDark);
     const sz=side*.18;
     limb([.07,1.24,sz],[-.12,1.0,side*.24],.052,jacket);
     limb([-.12,1.0,side*.24],[-.36,.92,side*.28],.045,jacket);
-    orb(scooter,-.37,.92,side*.28,.05,seatDark);
+    orb(riderParts,-.37,.92,side*.28,.05,seatDark);
   }
-  return {scooter,wheels,shopper,dish,scanLight,textures:[label,cafeSign,logo,ticketMap,posMap]};
+  return {scooter,riderParts,wheels,shopper,dish,scanLight,trees,pos,textures:[label,cafeSign,logo,ticketMap,posMap]};
 
-}
-
-// Cesium Man's source texture is an abstract logo pattern, so paint him by body region instead.
-function dress(model,outfit){
-  model.traverse(o=>{
-    if(!o.isMesh)return;
-    const g=o.geometry=o.geometry.clone(), pos=g.attributes.position, colors=new Float32Array(pos.count*3);
-    const c={};for(const k in outfit)c[k]=new T.Color(outfit[k]);
-    const shoe=new T.Color('#25252a');
-    for(let i=0;i<pos.count;i++){
-      const h=pos.getZ(i)/1.5065, side=Math.abs(pos.getY(i));
-      let col;
-      if(h<.07)col=shoe;
-      else if(h<.5)col=c.trousers;
-      else if(h<.8)col=side>.42?c.skin:c.shirt;
-      else if(h<.84)col=c.skin;
-      else col=h>.935?c.hair:c.skin;
-      colors.set([col.r,col.g,col.b],i*3);
-    }
-    g.setAttribute('color',new T.BufferAttribute(colors,3));
-    o.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
-  });
-}
-
-// The source head is a flat-faced box, so cut it away and fit a rounded head with hair and a face.
-// Everything is built in the mesh's bind space, then moved into the neck bone's space so it animates.
-function addFace(model,outfit){
-  model.updateMatrixWorld(true);
-  model.traverse(o=>{
-    if(!o.isSkinnedMesh)return;
-    const g=o.geometry, pos=g.attributes.position, H=1.5065, HEAD=.845;
-    const min=new T.Vector3(1e9,1e9,1e9), max=new T.Vector3(-1e9,-1e9,-1e9), v=new T.Vector3();
-    let foot=0,fn=0,shin=0,sn=0,neckTop=0;
-    for(let i=0;i<pos.count;i++){
-      v.fromBufferAttribute(pos,i);const h=v.z/H;
-      if(h>HEAD){min.min(v);max.max(v);}
-      else{if(h>.7)neckTop=Math.max(neckTop,v.z);if(h<.07){foot+=v.x;fn++;}else if(h>.2&&h<.3){shin+=v.x;sn++;}}
-    }
-    const f=(foot/fn-shin/sn)>=0?1:-1;
-    const k=o.skeleton.bones.findIndex(b=>b.name==='Skeleton_neck_joint_2');
-    if(k<0)return;
-    const kept=[], idx=g.index.array;
-    for(let i=0;i<idx.length;i+=3){
-      const hs=[0,1,2].map(n=>pos.getZ(idx[i+n])/H);
-      if(!(Math.max(...hs)>HEAD||Math.min(...hs)>.79))kept.push(idx[i],idx[i+1],idx[i+2]);
-    }
-    g.setIndex(kept);
-    const bone=o.skeleton.bones[k], inv=o.skeleton.boneInverses[k];
-    const cx=(min.x+max.x)/2, cy=(min.y+max.y)/2;
-    const rx=.092, ry=.078, rz=.1, cz=neckTop+.07;
-    const blob=(x,y,z,sx,sy,sz,color,polar)=>{
-      const geo=polar?new T.SphereGeometry(1,20,14,0,Math.PI*2,0,polar):new T.SphereGeometry(1,14,10);
-      if(polar)geo.rotateX(Math.PI/2);          // polar axis along the model's up (Z)
-      geo.scale(sx,sy,sz);geo.translate(x,y,z);geo.applyMatrix4(inv);
-      const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.85}));
-      m.castShadow=true;bone.add(m);
-    };
-    const front=(dy,dz)=>cx+f*rx*Math.sqrt(Math.max(0,1-(dy/ry)**2-(dz/rz)**2));
-    blob(cx,cy,cz,rx,ry,rz,outfit.skin);                                        // head
-    blob(cx,cy,neckTop-.02,.045,.045,.07,outfit.skin);                          // neck
-    blob(cx-f*.008,cy,cz+.008,rx*1.07,ry*1.07,rz*1.04,outfit.hair,Math.PI*.44);  // hair
-    for(const side of [-1,1]){
-      const y=side*.032;
-      blob(front(y,.012)+f*.002,cy+y,cz+.012,.01,.011,.011,'#171211');          // eye
-      blob(front(y,.034)+f*.002,cy+y,cz+.034,.007,.022,.005,outfit.hair);       // brow
-      blob(cx,cy+side*ry*.98,cz-.005,.012,.007,.024,outfit.skin);                // ear
-    }
-    blob(front(0,-.012)+f*.012,cy,cz-.012,.018,.013,.022,outfit.skin);          // nose
-    blob(front(0,-.05)+f*.002,cy,cz-.05,.006,.024,.006,'#6e342c');              // mouth
-  });
 }
 
 class MarketScene extends HTMLElement {
@@ -372,107 +349,245 @@ class MarketScene extends HTMLElement {
     scene.add(new T.HemisphereLight(0xfff6e4,0xf1cab7,2.4));
     const sun=new T.DirectionalLight(0xfff0d5,3);
     sun.position.set(-4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;scene.add(sun);
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.localClippingEnabled=true;
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    const {scooter,wheels,shopper,dish,scanLight,textures}=buildMarket(scene);
+    const {scooter,riderParts,wheels,shopper,dish,scanLight,trees,pos,textures}=buildMarket(scene);
     this.append(renderer.domElement);
     // Hold the canvas back until the logo and walking men are loaded; no placeholder image is shown.
-    const pending=new Set(['logo','model']);
-    const walkers=[];
-    new GLTFLoader().load('/market/cesium-man.glb',gltf=>{
+    const pending=new Set(['logo','model','trees']);
+    const walkers=[], extras=[], sways=[];
+    // People: CC0 "Scitizia" characters (kayquer/scitizia-pessoas-64) with painted faces and
+    // clothes and their own clips (andar = walk, parado = idle, acenar = wave, sentar = sit).
+    // Shoppers stroll the whole pavement, fade in and out at the street ends and stop once: one
+    // to pay at the till, one at the café. Both share one cycle, half a cycle apart.
+    // People and the scooter are cut cleanly at the ends of the street (like a cutaway model), so
+    // they walk in from beyond the board instead of fading, which flickered with transparency.
+    const BOARD=6.08, EDGE=6.75, CYCLE=22;
+    const CLIP=[new T.Plane(new T.Vector3(1,0,0),BOARD),new T.Plane(new T.Vector3(-1,0,0),BOARD)];
+    const loader=new GLTFLoader();
+    const person=(file,height)=>new Promise(resolve=>loader.load(file,gltf=>{
+      const model=gltf.scene;
+      // Skinned bounds are unreliable before the first pose; the bind-pose geometry is in metres.
+      let tall=0;
+      model.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();tall=Math.max(tall,o.geometry.boundingBox.max.y-o.geometry.boundingBox.min.y);}});
+      model.scale.setScalar(height/(tall>.5&&tall<3?tall:1.7));
+      const mats=[];
+      model.traverse(o=>{
+        if(!o.isMesh)return;
+        o.castShadow=true;o.frustumCulled=false;
+        o.material=o.material.clone();o.material.clippingPlanes=CLIP;o.material.clipShadows=true;
+        if(o.material.map){o.material.map.magFilter=T.NearestFilter;o.material.map.colorSpace=T.SRGBColorSpace;}
+        mats.push(o.material);
+      });
+      const root=new T.Group();root.add(model);scene.add(root);
+      const mixer=new T.AnimationMixer(model);
+      const clip=name=>{const c=gltf.animations.find(a=>a.name===name);return c?mixer.clipAction(c):null;};
+      resolve({root,mixer,mats,clip,yaw:Math.PI/2});
+    },undefined,()=>resolve(null)));
+    const people=Promise.all([
+      person('/market/people/lucia.glb',1.5),
+      person('/market/people/ines.glb',1.48),
+      person('/market/people/bento.glb',1.52),
+      person('/market/people/guest.glb',1.5),
+      person('/market/people/rider.glb',1.5),
+    ]).then(([a,b,cashier,guest,rider])=>{
       const lanes=[
-        {x0:-2.2,x1:-.02,z:1.8,speed:.5,offset:0,height:1.55,outfit:{shirt:'#3f6f8f',trousers:'#38404f',skin:'#b98466',hair:'#2a1c16'}},
-        {x0:3.55,x1:5.05,z:1.76,speed:.42,offset:1.7,height:1.5,outfit:{shirt:'#b4543c',trousers:'#6b5a46',skin:'#8f5f45',hair:'#14100f'}}
+        {who:a,z:1.63,speed:.8,stopAt:.66,pause:5.2,face:Math.PI,offset:0,till:true},
+        {who:b,z:1.68,speed:.8,stopAt:3.05,pause:2.6,face:Math.PI,offset:CYCLE/2},
       ];
-      for(const lane of lanes){
-        const model=cloneSkinned(gltf.scene);
-        model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
-        dress(model,lane.outfit);addFace(model,lane.outfit);
-        // Cesium Man stands about 1.7 units tall in its source file; skinned bounds are unreliable, so scale from that.
-        const k=lane.height/1.5065;
-        model.scale.setScalar(k);
-        const root=new T.Group();root.add(model);root.position.set(lane.x0,.085,lane.z);scene.add(root);
-        const mixer=new T.AnimationMixer(model);
-        const action=mixer.clipAction(gltf.animations[0]);action.play();action.time=lane.offset;
-        walkers.push({...lane,root,mixer,yaw:Math.PI/2});
+      for(const l of lanes){
+        if(!l.who)continue;
+        const walk=l.who.clip('andar'),idle=l.who.clip('parado');
+        walk?.play();idle?.play();if(idle)idle.weight=0;
+        l.who.root.position.set(-EDGE,.085,l.z);
+        walkers.push({...l,...l.who,walk,idle});
       }
-      shopper.visible=false;
-      scene.dispatchEvent({type:'assetready',name:'model'});
-    },undefined,()=>scene.dispatchEvent({type:'assetready',name:'model'}));
+      if(cashier){
+        cashier.root.position.set(.62,.085,.8);cashier.root.rotation.y=0;
+        const idle=cashier.clip('parado'),wave=cashier.clip('acenar');
+        idle?.play();wave?.play();if(wave)wave.weight=0;
+        extras.push({...cashier,idle,wave,role:'cashier'});
+      }
+      if(guest){
+        guest.root.position.set(1.7,.085,1.17);guest.root.rotation.y=Math.PI/2;
+        guest.clip('sentar')?.play();
+        extras.push({...guest,role:'guest'});
+      }
+      if(rider){
+        // Seated on the scooter, facing its front (-x); hips on the saddle.
+        scene.remove(rider.root);scooter.add(rider.root);
+        rider.root.position.set(.08,.3,0);rider.root.rotation.y=-Math.PI/2;
+        rider.clip('sentar')?.play();
+        riderParts.visible=false;
+        extras.push({...rider,role:'rider'});
+      }
+      if(walkers.length)shopper.visible=false;
+    });
+    people.finally(()=>scene.dispatchEvent({type:'assetready',name:'model'}));
+    // Trees: CC0 Quaternius "Ultimate Nature" models replace the built crowns in the planters.
+    const treeFiles=['/market/trees/common.glb','/market/trees/leafy.glb'];
+    const TINT=[new T.Color('#5f9a4f'),new T.Color('#7aa85a')];
+    Promise.all(trees.map((t,i)=>new Promise(resolve=>loader.load(treeFiles[i%treeFiles.length],gltf=>{
+      const model=gltf.scene;
+      const b3=new T.Box3().setFromObject(model);
+      const h=b3.max.y-b3.min.y;model.scale.setScalar(2.4/Math.max(.01,h));
+      const b4=new T.Box3().setFromObject(model);
+      model.position.set(t.x-(b4.max.x+b4.min.x)/2,.7-b4.min.y,t.z-(b4.max.z+b4.min.z)/2);
+      model.rotation.y=i*1.3;
+      model.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;
+        const leaf=/green/i.test(o.material?.name??'');
+        o.material=new T.MeshStandardMaterial({color:leaf?TINT[i%2]:new T.Color('#7a5236'),roughness:.85,flatShading:true});});
+      // Sway around the trunk base: wrap in a pivot at the planter.
+      const pivot=new T.Group();pivot.position.set(t.x,.7,t.z);model.position.sub(pivot.position);pivot.add(model);
+      scene.remove(t.crown);scene.add(pivot);sways.push({pivot,phase:i*2.1});resolve();
+    },undefined,()=>resolve())))).finally(()=>scene.dispatchEvent({type:'assetready',name:'trees'}));
     const failSafe=setTimeout(()=>{pending.clear();refresh();},6000);
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     let frame=0,elapsed=0,last=0,visible=false;
     const focus=new T.Vector3(0,1.15,.75);
     const target=new T.Vector3();
     const cameraOffset=new T.Vector3(5.2,4.55,13.25);
+    const offset=new T.Vector3();
+    const UP=new T.Vector3(0,1,0);
+    // Pointer orbit: the camera swings gently around the street as the pointer moves.
+    let yaw=0,yawTarget=0,lift=0,liftTarget=0;
+    const onPointer=e=>{
+      if(e.pointerType==='touch')return;
+      const r=this.getBoundingClientRect();
+      yawTarget=((e.clientX-r.left)/r.width-.5)*-.55;
+      liftTarget=((e.clientY-r.top)/r.height-.5)*-1.6;
+      refresh();
+    };
+    const onLeave=()=>{yawTarget=0;liftTarget=0;refresh();};
+    this.addEventListener('pointermove',onPointer);this.addEventListener('pointerleave',onLeave);
+    // Scooter materials are shared with the street, so give it its own copies to fade.
+    const scooterMats=[];
+    scooter.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.clippingPlanes=CLIP;o.material.clipShadows=true;scooterMats.push(o.material);}});
+    // Delivery run: enters from the right, brakes at the café for a pickup, pulls away to the left.
+    const RIDE={from:7.2,stop:3.1,to:-7.2,lane:2.42,cruise:1.7,brake:2.2,wait:1.8,gap:2.5};
+    const approach=(RIDE.from-RIDE.stop-RIDE.brake)/RIDE.cruise, brakeT=2*RIDE.brake/RIDE.cruise;
+    const leave=(RIDE.stop-RIDE.to)/RIDE.cruise+1.2;
+    const rideCycle=approach+brakeT+RIDE.wait+leave+RIDE.gap;
+    const rideAt=t=>{
+      if(t<approach)return RIDE.from-RIDE.cruise*t;
+      t-=approach;
+      if(t<brakeT){const u=t/brakeT;return RIDE.from-RIDE.cruise*approach-RIDE.brake*(2*u-u*u);}
+      t-=brakeT;
+      if(t<RIDE.wait)return RIDE.stop;
+      t-=RIDE.wait;
+      const accel=1.2;
+      if(t<accel)return RIDE.stop-RIDE.cruise*t*t/(2*accel);
+      return RIDE.stop-RIDE.cruise*accel/2-RIDE.cruise*(t-accel);
+    };
+    const onBoard=(x,half)=>Math.abs(x)-half<BOARD;
+    let travelled=0,prevX=RIDE.from;
     const draw=(now)=>{
       frame=0;
       const delta=last ? Math.min(now-last,64)*.001 : 1/60;
       elapsed+=delta;
       last=now;
-      // Constant-speed circuit with two straight lanes and rounded U-turns.
-      const radius=.69, straight=8.0, arc=Math.PI*radius;
-      const distance=motion.matches ? 3.45 : elapsed*1.05+3.45;
-      const along=distance%(2*(straight+arc));
-      let x,z,heading;
-      if(along<straight){
-        x=4-along;z=4.04;heading=0;
-      }else if(along<straight+arc){
-        heading=(along-straight)/radius;
-        x=-4-radius*Math.sin(heading);z=3.35+radius*Math.cos(heading);
-      }else if(along<2*straight+arc){
-        x=-4+along-straight-arc;z=2.66;heading=Math.PI;
-      }else{
-        heading=Math.PI+(along-2*straight-arc)/radius;
-        x=4-radius*Math.sin(heading);z=3.35+radius*Math.cos(heading);
-      }
+      const still=motion.matches;
+      const rt=still ? approach+brakeT+.5 : elapsed%rideCycle;
+      const x=Math.max(RIDE.to,rideAt(rt)),z=RIDE.lane;
+      travelled+=Math.abs(x-prevX);prevX=x;
       scooter.position.set(x,.05,z);
-      scooter.rotation.y=-heading;
-      wheels.forEach(w=>w.rotation.z=distance/.2);
-      const phase=motion.matches ? .5 : (elapsed%4)/4;
+      scooter.rotation.y=0;
+      wheels.forEach(w=>w.rotation.z=travelled/.2);
+      const sf=onBoard(x,1)?1:0;scooter.visible=sf>0;
+      const phase=still ? .5 : (elapsed%4)/4;
       let nearCounter=false;
+      let sale=-1;
       if(walkers.length){
-        walkers.forEach((w,i)=>{
-          const len=w.x1-w.x0,period=2*len/w.speed;
-          const u=motion.matches ? .5 : ((elapsed+w.offset*2)%period)/period*2;
-          const dir=u<1?1:-1,t=u<1?u:2-u;
-          w.root.position.x=w.x0+len*t;
-          const want=dir>0?Math.PI/2:-Math.PI/2;
-          w.yaw+=Math.atan2(Math.sin(want-w.yaw),Math.cos(want-w.yaw))*Math.min(1,delta*7);
+        walkers.forEach((w)=>{
+          const walk1=(w.stopAt+EDGE)/w.speed;
+          const t=still ? walk1+w.pause*.7 : (elapsed+w.offset)%CYCLE;
+          let px,want=Math.PI/2,moving=true;
+          if(t<walk1)px=-EDGE+w.speed*t;
+          else if(t<walk1+w.pause){px=w.stopAt;moving=false;want=w.face;if(w.till)sale=(t-walk1)/w.pause;}
+          else px=Math.min(EDGE,w.stopAt+w.speed*(t-walk1-w.pause));
+          w.root.position.x=px;
+          // Turn toward the counter while stopped, then back along the street.
+          w.yaw+=Math.atan2(Math.sin(want-w.yaw),Math.cos(want-w.yaw))*Math.min(1,delta*5);
           w.root.rotation.y=w.yaw;
-          if(!motion.matches)w.mixer.update(delta*(w.speed/.5));
-          if(i===0&&w.root.position.x>w.x1-.12)nearCounter=true;
+          w.root.visible=onBoard(px,.4);
+          // Blend walk and idle so stopping and starting look natural.
+          const k=Math.min(1,delta*6),goal=moving?1:0;
+          if(w.walk){w.walk.weight+=(goal-w.walk.weight)*k;w.walk.timeScale=w.speed/(1.37*w.root.children[0].scale.x);}
+          if(w.idle)w.idle.weight+=((1-goal)-w.idle.weight)*k;
+          if(!still)w.mixer.update(delta);
+          if(w.till&&!moving)nearCounter=true;
         });
       }else{
         shopper.position.x=-.22-.22*Math.cos(phase*Math.PI*2);
         shopper.position.y=.085+.012*Math.abs(Math.sin(phase*Math.PI*8));
         nearCounter=shopper.position.x>-.06;
       }
-      scanLight.material.emissive.setHex(nearCounter ? 0xc91324 : 0x25090b);
+      // The scanner flashes while a shopper is at the till.
+      const blink=nearCounter&&Math.sin(elapsed*14)>0;
+      scanLight.material.emissive.setHex(blink ? 0xff2436 : nearCounter ? 0x8a0b18 : 0x25090b);
+      // The sale at the till: items scan onto the screen, the card is approved, the receipt
+      // prints, the drawer opens and the cashier waves goodbye.
+      const lines=sale<0?0:sale<.12?0:sale<.28?1:sale<.44?2:3, paid=sale>=.58;
+      const state=`${lines}${paid}`;
+      if(state!==pos.state){pos.state=state;pos.draw(lines,paid);}
+      pos.produce.forEach((item,i)=>{item.visible=lines<=i;});
+      pos.cardScreen.material.emissive?.setHex(paid?0x2f8f5b:0x10202c);
+      pos.paper.scale.y=paid?T.MathUtils.clamp(.15+(sale-.58)*4,.15,1):.15;
+      const drawerOpen=paid&&sale<.9;
+      pos.drawer.position.z+=((drawerOpen?1.84:1.552)-pos.drawer.position.z)*Math.min(1,delta*6);
+      extras.forEach(x=>{
+        if(x.role==='cashier'&&x.wave&&x.idle){
+          const waving=paid&&sale>.7?1:0;
+          x.wave.weight+=(waving-x.wave.weight)*Math.min(1,delta*5);x.idle.weight=1-x.wave.weight;
+        }
+        if(!still)x.mixer.update(delta);
+      });
+      if(!still)sways.forEach(s=>{s.pivot.rotation.z=Math.sin(elapsed*.9+s.phase)*.018;s.pivot.rotation.x=Math.sin(elapsed*.7+s.phase*1.3)*.012;});
       // The plate travels between the kitchen opening and the service edge.
       dish.position.set(3.13,1.215,.86+.64*(.5-.5*Math.cos(phase*Math.PI*2)));
       const view=this.dataset.view;
       let zoom=1;
-      scooter.visible=view!=='market'&&view!=='cafe';
       if(view==='market'){
-        target.set(.8,1.22,1.2);zoom=3.5;
+        target.set(.8,1.22,1.2);zoom=3.2;
       }else if(view==='cafe'){
         target.set(3.13,1.40,.96);zoom=2.55;
       }else if(view==='rider'){
-        target.set(x,.85,z);zoom=3;
+        // Follow the scooter while it is on the street; between runs wait at the café pickup.
+        target.set(Math.abs(x)<5.4?T.MathUtils.clamp(x,-4.6,4.6):RIDE.stop,.85,z);zoom=2.6;
       }else{
         target.set(0,1.15,.75);
       }
-      const blend=motion.matches ? 1 : 1-Math.exp(-5*delta);
+      const blend=still ? 1 : 1-Math.exp(-5*delta);
       focus.lerp(target,blend);
+      yaw+=(yawTarget-yaw)*Math.min(1,delta*4);lift+=(liftTarget-lift)*Math.min(1,delta*4);
       camera.zoom=T.MathUtils.lerp(camera.zoom,zoom,blend);
-      camera.position.copy(focus).add(cameraOffset);
+      offset.copy(cameraOffset).applyAxisAngle(UP,yaw);offset.y+=lift;
+      camera.position.copy(focus).add(offset);
       camera.lookAt(focus);
       camera.updateProjectionMatrix();
       renderer.render(scene,camera);
       if(!pending.size)this.classList.add('ready');
-      if(visible&&!motion.matches)frame=requestAnimationFrame(draw);
+      const settling=Math.abs(yawTarget-yaw)>.002||Math.abs(liftTarget-lift)>.002;
+      if(visible&&(!still||settling))frame=requestAnimationFrame(draw);
     };
+    // Click a building (or the scooter) to fly the camera there.
+    const anchors=[['market',new T.Vector3(-.65,1.4,.6)],['cafe',new T.Vector3(3.03,1.6,.6)]];
+    const probe=new T.Vector3();
+    const onClick=e=>{
+      const r=this.getBoundingClientRect();
+      const px=e.clientX-r.left,py=e.clientY-r.top;
+      const spots=[...anchors,['rider',scooter.visible?scooter.position.clone().setY(.8):null]].filter(a=>a[1]);
+      let best=null,bestD=Infinity;
+      for(const [name,at] of spots){
+        probe.copy(at).project(camera);
+        const sx=(probe.x+1)/2*r.width,sy=(1-probe.y)/2*r.height;
+        const d=Math.hypot(sx-px,sy-py);
+        if(d<bestD){bestD=d;best=name;}
+      }
+      const next=bestD<Math.max(90,r.width*.12)&&best!==this.dataset.view?best:'street';
+      this.dispatchEvent(new CustomEvent('tourpick',{detail:next,bubbles:true}));
+    };
+    this.addEventListener('click',onClick);
     const refresh=()=>{cancelAnimationFrame(frame);last=0;if(visible)frame=requestAnimationFrame(draw);};
     const resize=new ResizeObserver(()=>{
       const {width,height}=this.getBoundingClientRect();
@@ -482,10 +597,14 @@ class MarketScene extends HTMLElement {
       camera.updateProjectionMatrix();renderer.setSize(width,height,false);refresh();
     });
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh();});
-    const viewChanges=new MutationObserver(refresh);
+    const viewChanges=new MutationObserver(()=>{
+      const rt=elapsed%rideCycle;
+      if(this.dataset.view==='rider'&&rt>approach+brakeT+RIDE.wait+leave-.5)elapsed+=rideCycle-rt+approach*.55;
+      refresh();
+    });
     viewChanges.observe(this,{attributes:true,attributeFilter:['data-view']});
     const onAsset=e=>{if(e.name)pending.delete(e.name);refresh();};scene.addEventListener('assetready',onAsset);observer.observe(this);resize.observe(this);motion.addEventListener('change',refresh);
-    this.cleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();viewChanges.disconnect();motion.removeEventListener('change',refresh);
+    this.cleanup=()=>{cancelAnimationFrame(frame);this.removeEventListener('pointermove',onPointer);this.removeEventListener('pointerleave',onLeave);this.removeEventListener('click',onClick);observer.disconnect();resize.disconnect();viewChanges.disconnect();motion.removeEventListener('change',refresh);
       const materials=new Set();scene.traverse(obj=>{obj.geometry?.dispose();if(obj.material)materials.add(obj.material);});
       materials.forEach(material=>{material.map?.dispose();material.dispose();});textures.forEach(texture=>texture.dispose());scene.removeEventListener('assetready',onAsset);clearTimeout(failSafe);sun.shadow.dispose();renderer.dispose();renderer.domElement.remove();this.classList.remove('ready');};
   }

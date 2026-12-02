@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Utensils, Store, Building2 } from 'lucide-react'
+import { LiveHero } from '@/components/market/live-hero'
 import { StreetTour } from '@/components/market/street-tour'
 import { Header, Footer, productAreas } from '@/components/market/market'
 import './market.css'
@@ -33,8 +34,9 @@ export default function Home() {
           <Link className="text-link" href="#features">Compare workflows <ArrowRight size={16}/></Link>
         </div>
       </section>
-      <StreetTour/>
+      <LiveHero/>
     </div>
+    <StreetTour/>
     <section className="site-section" id="features">
       <div className="section-intro"><h2>Choose your <em>workspace.</em></h2></div>
       <div className="operation-grid">{productAreas.map((area,index)=>{
