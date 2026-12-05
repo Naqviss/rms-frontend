@@ -82,6 +82,8 @@ export interface RequestOptions {
   branchId?: string | null
   /** Skip the bearer token (public endpoints). */
   anonymous?: boolean
+  /** Omit tenant and branch headers for global endpoints. */
+  unscoped?: boolean
   /** Whose token to send: staff (default) or a storefront customer. */
   realm?: Realm
   signal?: AbortSignal
@@ -111,7 +113,7 @@ async function send(method: string, path: string, opts: RequestOptions, retried 
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   const realm = opts.realm ?? 'staff'
   // A customer token carries its own tenant; staff tenant/branch selection never travels with it.
-  if (realm === 'staff') {
+  if (realm === 'staff' && !opts.unscoped) {
     if (apiScope.tenantId) headers['X-Tenant-Id'] = apiScope.tenantId
     const branch = opts.branchId === undefined ? apiScope.branchId : opts.branchId
     if (branch) headers['X-Branch-Id'] = branch

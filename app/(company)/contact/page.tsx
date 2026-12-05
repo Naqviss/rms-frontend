@@ -41,7 +41,7 @@ export default function ContactPage() {
           <p>Get help with your workspace, ask about Soqive, or contact us about your information.</p>
         </header>
 
-        <ContactForm email={supportEmail} />
+        <ContactForm />
 
         <section className="contact-email-panel" aria-labelledby="contact-email-title">
           <div>

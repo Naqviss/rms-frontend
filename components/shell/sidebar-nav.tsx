@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { ChevronDownIcon, LockIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminNav, appNav, type NavGroup, type NavItem } from '@/lib/navigation'
+import { useContactInquiries } from '@/hooks/use-platform-console'
 import { useAccess } from '@/hooks/use-access'
 import { useT } from '@/lib/i18n/use-t'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -120,6 +121,7 @@ interface SidebarNavProps {
 export function SidebarNav({ mode, collapsed = false, onNavigate }: SidebarNavProps) {
   const { t } = useT()
   const { stateFor } = useAccess()
+  const { data: contactInquiries, error: contactError } = useContactInquiries(1, mode === 'admin')
   const groups: NavGroup[] = mode === 'admin' ? adminNav : appNav
 
   return (
@@ -127,7 +129,9 @@ export function SidebarNav({ mode, collapsed = false, onNavigate }: SidebarNavPr
       <nav aria-label="Main" className="flex flex-col gap-5 px-3 py-2">
         {groups.map((group) => {
           // Role-forbidden items are hidden; plan-locked items stay visible with a lock so upgrades are discoverable.
-          const items = mode === 'admin' ? group.items : group.items.filter((i) => stateFor(i) !== 'forbidden')
+          const items = mode === 'admin'
+            ? group.items.filter((item) => item.href !== '/admin/contact-inquiries' || (contactInquiries && !contactError))
+            : group.items.filter((i) => stateFor(i) !== 'forbidden')
           if (!items.length) return null
           return (
             <div key={group.label} className="flex flex-col gap-1">

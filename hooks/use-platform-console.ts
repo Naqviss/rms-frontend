@@ -14,8 +14,9 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/services/api/session'
 import { getSession } from '@/services/api/auth'
-import { errorMessage, markReported, NetworkError } from '@/services/api/client'
+import { errorMessage, markReported, ApiError, NetworkError } from '@/services/api/client'
 import * as c from '@/services/api/modules/platform-console'
+import { listContactInquiries } from '@/services/api/modules/contact'
 import { getTenantSubscription } from '@/services/api/modules/platform-admin'
 
 const PREFIX = 'console'
@@ -26,6 +27,15 @@ function useKey(name: string, ...parts: (string | null | undefined)[]) {
   const admin = useSession((s) => s.platformAdmin)
   if (!admin || parts.some((p) => p === null || p === undefined)) return null
   return `${PREFIX}:${name}:${userId ?? ''}:${parts.join(':')}`
+}
+
+// The session exposes platform access but has no platform-role or permission claim.
+export function useContactInquiries(page: number, enabled = true) {
+  const key = useKey('contact-inquiries', enabled ? String(page) : null)
+  return useSWR(key, () => listContactInquiries(page), {
+    shouldRetryOnError: (error) => !(error instanceof ApiError && error.status === 403),
+    errorRetryCount: 2,
+  })
 }
 
 export function usePlatformWrite() {
