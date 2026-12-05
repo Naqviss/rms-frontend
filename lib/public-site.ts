@@ -7,7 +7,7 @@ export const companyPages = [
 ] as const
 
 export const publicPages = ['/', '/features', '/signup', ...companyPages.map(page => page.href)] as const
-export const supportEmail = 'support@soqivo.com'
+export const supportEmail = 'contact@soqivo.com'
 
 export async function publicOrigin() {
   if (process.env.SITE_URL) return new URL(process.env.SITE_URL).origin
