@@ -1,6 +1,13 @@
 import { headers } from 'next/headers'
 
-export const publicPages = ['/', '/features', '/store'] as const
+export const companyPages = [
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact Us' },
+  { href: '/privacy', label: 'Privacy Policy' },
+] as const
+
+export const publicPages = ['/', '/features', ...companyPages.map(page => page.href)] as const
+export const supportEmail = 'support@soqivo.com'
 
 export async function publicOrigin() {
   if (process.env.SITE_URL) return new URL(process.env.SITE_URL).origin

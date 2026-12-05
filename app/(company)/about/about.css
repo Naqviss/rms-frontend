@@ -1,0 +1,201 @@
+.company-content:has(> .about-page) {
+  width: min(91%, 72rem);
+}
+
+.about-intro,
+.about-story {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.about-intro {
+  text-align: center;
+}
+
+.about-intro p {
+  margin-top: 1.25rem;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  color: #61545b;
+}
+
+.about-page .about-workflow,
+.about-page .about-purpose,
+.about-workplaces,
+.about-story {
+  margin-top: clamp(2.25rem, 5vw, 4rem);
+}
+
+.about-workflow {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.55fr);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: radial-gradient(ellipse at 75% 65%, #672a48, transparent 60%), #301424;
+  color: #fff4ed;
+}
+
+.about-workflow-copy {
+  align-self: center;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.about-workflow-copy .about-workflow-description {
+  min-height: 3.4em;
+  margin-top: 0.6rem;
+  color: #f0d6e1;
+}
+
+.about-workflow-controls {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+.about-workflow-controls button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.875rem;
+  border: 1px solid #9d6e86;
+  border-radius: 0.75rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.about-workflow-controls button:hover,
+.about-workflow-controls button[aria-pressed="true"] {
+  background: #f6dce8;
+  border-color: #f6dce8;
+  color: #451b34;
+}
+
+.about-workflow-controls button:focus-visible {
+  outline: 2px solid #fff4ed;
+  outline-offset: 3px;
+}
+
+.about-workflow-visual {
+  position: relative;
+  min-height: 20rem;
+}
+
+.about-workflow-visual soqive-shift-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.about-workflow-visual canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.about-workflow-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 4vw, 2.5rem);
+}
+
+.about-workflow-fallback span {
+  display: grid;
+  place-items: center;
+  width: clamp(3rem, 9vw, 5rem);
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  background: #733e59;
+}
+
+.about-workflow-fallback span[data-active="true"] {
+  background: #f6dce8;
+  color: #451b34;
+}
+
+.about-workflow-visual:has(soqive-shift-scene.ready) .about-workflow-fallback {
+  visibility: hidden;
+}
+
+.about-purpose,
+.about-workplaces {
+  display: grid;
+  gap: clamp(0.875rem, 2vw, 1.5rem);
+}
+
+.about-purpose {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.about-purpose > div {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #e6d8dd;
+  border-radius: 1.25rem;
+  background: var(--cream);
+}
+
+.about-purpose h2,
+.about-workplaces > a > span {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.about-purpose svg,
+.about-workplaces svg {
+  flex: none;
+  color: var(--wine);
+}
+
+.about-workplaces {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.about-workplaces > a {
+  overflow: hidden;
+  border: 1px solid #e6d8dd;
+  border-radius: 1.25rem;
+  background: #faf5ec;
+  font-weight: 600;
+}
+
+.about-workplaces > a:hover {
+  background: #f3e8df;
+}
+
+.about-workplaces > a > span {
+  padding: 0.85rem 1rem;
+}
+
+.about-workplaces > a > span svg:last-child {
+  margin-inline-start: auto;
+}
+
+.about-workplaces img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.about-story section[id] {
+  scroll-margin-top: 6rem;
+}
+
+@media (max-width: 760px) {
+  .about-purpose,
+  .about-workflow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-workflow-visual {
+    min-height: clamp(12rem, 54vw, 20rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-workplaces {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

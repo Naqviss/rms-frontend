@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { companyPages } from '@/lib/public-site'
 import { Store, ArrowUpRight, Utensils, Boxes, ChartNoAxesCombined, Users, Truck, Menu, Barcode } from 'lucide-react'
 export const groups = [
   {id:'retail',title:'Shop checkout',icon:Barcode,copy:'Ring up purchases, apply discounts and give customers a receipt.',items:['Counter sales','Discounts and payments','Customer receipts']},
@@ -14,6 +15,15 @@ export const productAreas = [
   {id:'shops', title:'Shop management', description:'Sell at the counter, manage products and keep track of what’s in stock.', modules:['retail','stock']},
   {id:'office', title:'Business management', description:'Manage branches, staff access, customer loyalty and finances.', modules:['branches','loyalty','reports']},
 ]
-const nav=[['Restaurants','/features#restaurants'],['Shops','/features#shops'],['Business management','/features#office'],['FAQ','/#faq']] as const
-export function Header(){return <header className="market-head site-head"><Link className="wordmark" href="/"><img src="/market/soqive.svg" alt="Soqive" width="144" height="54"/></Link><nav className="site-nav" aria-label="Main">{nav.map(([l,h])=><Link key={h} href={h}>{l}</Link>)}</nav><div className="head-cta"><Link className="head-solid" href="/login">Sign in <ArrowUpRight size={16}/></Link></div><details className="mobile-menu"><summary aria-label="Menu"><Menu size={22}/></summary><div>{nav.map(([l,h])=><Link key={h} href={h}>{l}</Link>)}<Link href="/store">Storefront</Link><Link href="/login">Sign in</Link></div></details></header>}
-export function Footer(){return <footer className="site-footer"><div className="footer-top"><div className="footer-brand"><img src="/market/soqive.svg" alt="Soqive" width="130" height="49"/><p>Manage sales, stock and staff across your restaurants or shops.</p></div><nav aria-label="Product"><h3>Product</h3><Link href="/features">All features</Link>{groups.slice(0,4).map(g=><Link key={g.id} href={`/features#${g.id}`}>{g.title}</Link>)}</nav><nav aria-label="Explore"><h3>Explore</h3><Link href="/#features">Management tools</Link><Link href="/#street">Product tour</Link><Link href="/#street-3d">Street tour</Link><Link href="/#faq">FAQ</Link><Link href="/store">Storefront</Link></nav><nav aria-label="Account"><h3>Account</h3><Link href="/login">Sign in</Link></nav></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Soqive. All rights reserved.</span></div></footer>}
+const nav=[['Restaurants','/features#restaurants'],['Shops','/features#shops'],['Business management','/features#office'],['Pricing','/#pricing'],['FAQ','/#faq']] as const
+export function Header(){return <header className="market-head site-head"><Link className="wordmark" href="/"><img src="/market/soqive.svg" alt="Soqive" width="144" height="54"/></Link><nav className="site-nav" aria-label="Main">{nav.map(([l,h])=><Link key={h} href={h}>{l}</Link>)}</nav><div className="head-cta"><Link className="head-solid" href="/login">Sign in <ArrowUpRight size={16}/></Link></div><details className="mobile-menu"><summary aria-label="Menu"><Menu size={22}/></summary><div>{nav.map(([l,h])=><Link key={h} href={h}>{l}</Link>)}<Link href="/login">Sign in</Link></div></details></header>}
+function CompanyLinks() {
+  return (
+    <nav aria-label="Company">
+      <h3>Company</h3>
+      {companyPages.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
+    </nav>
+  )
+}
+
+export function Footer(){return <footer className="site-footer"><div className="footer-top"><div className="footer-brand"><img src="/market/soqive.svg" alt="Soqive" width="130" height="49"/><p>Manage sales, stock and staff across your restaurants or shops.</p></div><nav aria-label="Product"><h3>Product</h3><Link href="/features">All features</Link>{groups.slice(0,4).map(g=><Link key={g.id} href={`/features#${g.id}`}>{g.title}</Link>)}</nav><nav aria-label="Explore"><h3>Explore</h3><Link href="/#features">Management tools</Link><Link href="/#how-it-works">How it works</Link><Link href="/#pricing">Pricing</Link><Link href="/#street">Product tour</Link><Link href="/#street-3d">Street tour</Link><Link href="/#faq">FAQ</Link></nav><nav aria-label="Account"><h3>Account</h3><Link href="/login">Sign in</Link></nav><CompanyLinks /></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Soqive. All rights reserved.</span></div></footer>}
