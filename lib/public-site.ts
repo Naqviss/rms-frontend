@@ -6,11 +6,12 @@ export const companyPages = [
   { href: '/privacy', label: 'Privacy Policy' },
 ] as const
 
-export const publicPages = ['/', '/features', ...companyPages.map(page => page.href)] as const
+export const publicPages = ['/', '/features', '/signup', ...companyPages.map(page => page.href)] as const
 export const supportEmail = 'support@soqivo.com'
 
 export async function publicOrigin() {
   if (process.env.SITE_URL) return new URL(process.env.SITE_URL).origin
+  if (process.env.NODE_ENV === 'production') return 'https://www.soqivo.com'
 
   const requestHeaders = await headers()
   const host = requestHeaders.get('host')
